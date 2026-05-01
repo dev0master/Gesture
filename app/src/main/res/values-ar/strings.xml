@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">إيماءة</string>
+    <string name="app_subtitle">مساعد يعمل بالإيماءات</string>
+
+    <string name="accessibility_service_label">إيماءات الإيماءة</string>
+    <string name="accessibility_service_description">يسمح لتطبيق إيماءة بتحويل إيماءات اليد إلى نقرات وتمريرات على هذا الجهاز.</string>
+
+    <string name="notification_channel_name">مراقب الإيماءات</string>
+    <string name="notification_channel_description">إشعار دائم أثناء عمل تطبيق إيماءة على متابعة الكاميرا للإيماءات.</string>
+    <string name="notification_title">إيماءة تراقب الإيماءات</string>
+    <string name="notification_text">الكاميرا الأمامية تعالج اللقطات في الخلفية.</string>
+    <string name="notification_stop">إيقاف</string>
+
+    <string name="permission_camera">إذن الكاميرا: %1$s</string>
+    <string name="permission_notifications">إذن الإشعارات: %1$s</string>
+    <string name="permission_accessibility">خدمة إمكانية الوصول: %1$s</string>
+    <string name="permission_overlay">العرض فوق التطبيقات: %1$s</string>
+    <string name="status_running">الخدمة: تعمل</string>
+    <string name="status_stopped">الخدمة: متوقفة</string>
+
+    <string name="grant_permissions">منح أذونات الكاميرا والإشعارات</string>
+    <string name="enable_accessibility">تفعيل خدمة إمكانية الوصول</string>
+    <string name="enable_overlay">السماح بالعرض فوق التطبيقات</string>
+    <string name="start_service">تشغيل مراقب الإيماءات</string>
+    <string name="stop_service">إيقاف مراقب الإيماءات</string>
+</resources>

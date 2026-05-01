@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Camera + foreground service.
+      FOREGROUND_SERVICE_CAMERA is required when foregroundServiceType="camera"
+      and the app targets Android 14 (API 34) or higher.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+
+    <!-- Required to post the persistent notification on Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+      Required to draw the on-screen cursor dot over other apps. Granted by
+      the user via Settings → Display over other apps (not via a runtime dialog).
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <uses-feature
+        android:name="android.hardware.camera.front"
+        android:required="true" />
+
+    <application
+        android:name=".ImaaApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Imaa"
+        tools:targetApi="34">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Foreground service that owns the CameraX pipeline.
+          foregroundServiceType="camera" + the matching permission is mandatory
+          for keeping the camera alive in the background on Android 14+.
+        -->
+        <service
+            android:name=".service.GestureForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="camera" />
+
+        <!--
+          AccessibilityService that performs taps and swipes on behalf of gestures.
+          BIND_ACCESSIBILITY_SERVICE is enforced by the system when the user enables
+          this service in Settings — it is NOT a permission the app declares
+          uses-permission for; it goes here on the <service> tag.
+        -->
+        <service
+            android:name=".service.GestureAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+    </application>
+</manifest>

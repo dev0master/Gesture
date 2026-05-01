@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Imaa</string>
+    <string name="app_subtitle">Gesture-controlled assistant</string>
+
+    <string name="accessibility_service_label">Imaa Gestures</string>
+    <string name="accessibility_service_description">Lets Imaa convert hand gestures into taps and swipes on this device.</string>
+
+    <string name="notification_channel_name">Gesture watcher</string>
+    <string name="notification_channel_description">Persistent notification while Imaa is watching the camera for gestures.</string>
+    <string name="notification_title">Imaa is watching for gestures</string>
+    <string name="notification_text">Front camera processing in the background.</string>
+    <string name="notification_stop">Stop</string>
+
+    <string name="permission_camera">Camera permission: %1$s</string>
+    <string name="permission_notifications">Notifications permission: %1$s</string>
+    <string name="permission_accessibility">Accessibility service: %1$s</string>
+    <string name="permission_overlay">Display over other apps: %1$s</string>
+    <string name="status_running">Service: running</string>
+    <string name="status_stopped">Service: stopped</string>
+
+    <string name="grant_permissions">Grant camera &amp; notifications</string>
+    <string name="enable_accessibility">Enable accessibility service</string>
+    <string name="enable_overlay">Allow drawing over apps</string>
+    <string name="start_service">Start gesture watcher</string>
+    <string name="stop_service">Stop gesture watcher</string>
+</resources>
