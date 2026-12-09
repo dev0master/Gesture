@@ -35,6 +35,7 @@
    - **العرض فوق التطبيقات**: ليظهر المؤشر فوق أي تطبيق.
    - **خدمة إمكانية الوصول** «إيماءات الإيماءة»: لكي تتحول إيماءاتك إلى نقرات وتمرير.
 3. اضغط **«تشغيل مراقب الإيماءات»**. سيظهر إشعار دائم يعني أن الكاميرا تراقب، ومنه يمكنك الإيقاف في أي وقت.
+   - شريط **«سرعة المؤشر»** في الشاشة نفسها يحدد كم يتحرك المؤشر مع حركة يدك (من 0.5× إلى 2×). يُطبَّق التغيير فوراً حتى والمراقب يعمل، ويحفظ التطبيق اختيارك.
 4. ضع الهاتف على حامل أو أسنده بحيث تكون الكاميرا الأمامية مواجهة ليدك.
 
 ### على الويندوز
@@ -56,15 +57,17 @@
 - تحرّك بهدوء. الحركات السريعة جداً لا تُلتقط جيداً.
 
 ### 1. ☝️ تحريك المؤشر
-**حرّك طرف السبابة**، فيتبعه المؤشر على الشاشة: يدك إلى اليمين فالمؤشر إلى اليمين، ويدك إلى الأعلى فالمؤشر إلى الأعلى.
+**حرّك يدك والسبابة ممدودة**، فيتبعك المؤشر على الشاشة: يدك إلى اليمين فالمؤشر إلى اليمين، ويدك إلى الأعلى فالمؤشر إلى الأعلى.
 
 - **على الأندرويد:** تظهر دائرة صغيرة شفافة هي المؤشر.
-- **على الويندوز:** يتحرك مؤشر الماوس نفسه بسلاسة، ويعمل **مثل الماوس أو لوحة اللمس**:
-  - حرّك **يدك كلها** والسبابة ممدودة. البرنامج يتتبع **مفصل السبابة** (أسفل الإصبع) لا طرفها، لذلك لا يتحرك المؤشر حين تثني إصبعك لتنقر.
-  - الحركة نفسها تعطي المسافة نفسها على الشاشة، **سواء كانت يدك قريبة من الكاميرا أو بعيدة**.
-  - الحركة البطيئة دقيقة، والحركة السريعة تقطع الشاشة بسرعة.
-  - إذا وصلت يدك إلى طرف الكاميرا، **أخفِ يدك ثم أعدها** من المنتصف، فيبقى المؤشر مكانه، تماماً كرفع الماوس عن الطاولة.
-  - حين تكون يدك خارج الكاميرا، يعود الماوس الحقيقي لك كالمعتاد.
+- **على الويندوز:** يتحرك مؤشر الماوس نفسه.
+
+المؤشر يعمل **مثل الماوس أو لوحة اللمس** على النظامين:
+- البرنامج يتتبع **مفصل السبابة** (أسفل الإصبع) لا طرفها، لذلك **لا يتحرك المؤشر حين تثني إصبعك لتنقر**.
+- الحركة نفسها تعطي المسافة نفسها على الشاشة، **سواء كانت يدك قريبة من الكاميرا أو بعيدة**.
+- الحركة البطيئة دقيقة، والحركة السريعة تقطع الشاشة بسرعة. ويد ساكنة تعني مؤشراً ساكناً بلا ارتجاف.
+- إذا وصلت يدك إلى طرف الكاميرا، **أخفِ يدك ثم أعدها** من المنتصف، فيبقى المؤشر مكانه، تماماً كرفع الماوس عن الطاولة.
+- على الويندوز: حين تكون يدك خارج الكاميرا، يعود الماوس الحقيقي لك كالمعتاد.
 
 ### 2. 👌 النقر
 1. ضع المؤشر على ما تريد الضغط عليه، و**ثبّت يدك لحظة**.
@@ -106,7 +109,7 @@
 
 | الإيماءة | أندرويد | ويندوز |
 |---|---|---|
-| ☝️ حرّك السبابة | تحريك المؤشر | تحريك الماوس |
+| ☝️ حرّك يدك والسبابة ممدودة | تحريك المؤشر | تحريك الماوس |
 | 👌 قرصة سريعة | نقرة | نقرة يسار |
 | 👌 قرصة ½ ثانية | ضغطة مطوّلة | نقرة يمين |
 | ✌️ ثم ☝️ | تمرير للأسفل | تمرير للأسفل |
@@ -115,7 +118,8 @@
 
 ### إذا لم يعمل كما تتوقع
 - **المؤشر لا يتحرك:** تأكد أن يدك كلها داخل صورة الكاميرا، وأن الإضاءة كافية، وأن الخلفية ليست مزدحمة.
-- **المؤشر بطيء أو سريع جداً (ويندوز):** غيّر شريط «سرعة المؤشر».
+- **المؤشر بطيء أو سريع جداً:** غيّر شريط «سرعة المؤشر».
+- **المؤشر وصل إلى حافة الشاشة ويدك في طرف الكاميرا:** أخفِ يدك وأعدها إلى المنتصف ثم تابع.
 - **النقرة لا تحدث:** ثبّت يدك ربع ثانية قبل القرص، وتأكد أن السبابة ممدودة وليست مثنية بالكامل.
 - **نقرات غير مقصودة:** أبعد يدك عن الكاميرا حين لا تستخدمها، أو أوقف البرنامج (`Ctrl+Alt+G` على الويندوز).
 - **على الويندوز لا تفتح الكاميرا:** أغلق البرامج الأخرى التي تستخدمها (مثل Zoom أو Teams)، أو جرّب رقم كاميرا آخر.
@@ -133,14 +137,14 @@
 
 | Gesture | Android | Windows |
 |---|---|---|
-| ☝️ Point and move your hand | moves the cursor dot | moves the mouse pointer (like a touchpad) |
+| ☝️ Point and move your hand | moves the cursor dot (like a touchpad) | moves the mouse pointer (like a touchpad) |
 | 👌 Quick pinch (thumb + index) | tap | left click |
 | 👌 Pinch held ~0.5 s | long press | right click |
 | ✌️ then ☝️ | continuous scroll down the page | wheel scroll down |
 | ✌️ then ✊ | continuous scroll up the page | wheel scroll up |
 | 🤙 Pinky only, held 1 s | Back | Back key |
 
-Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. ☝️ and ✊ only scroll after you enter scroll mode with ✌️. Three circles on the left edge show the current scroll state. On Windows the pointer works like a touchpad: it follows the index knuckle (so pinching doesn't move it), the same hand motion covers the same screen distance near or far from the camera, and hiding your hand lets you reposition it like lifting a mouse. A *Pointer speed* slider sets the gain. `Ctrl+Alt+G` starts or stops tracking from anywhere.
+Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. ☝️ and ✊ only scroll after you enter scroll mode with ✌️. Three circles on the left edge show the current scroll state. On both platforms the pointer works like a touchpad: it follows the index knuckle (so pinching doesn't move it), the same hand motion covers the same screen distance near or far from the camera, and hiding your hand lets you reposition it like lifting a mouse. A *Pointer speed* slider sets the gain. `Ctrl+Alt+G` starts or stops tracking from anywhere.
 
 ### For developers
 - **Android app:** `app/` (Kotlin, CameraX, MediaPipe Hand Landmarker). Build with `./gradlew assembleRelease`; signing reads `keystore.properties` (not in git).

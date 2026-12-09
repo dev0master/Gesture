@@ -38,12 +38,15 @@ android {
     }
 
     // One APK per CPU architecture instead of a fat APK carrying MediaPipe's
-    // native libraries for all four ABIs. x86/x86_64 are emulator-only.
+    // native libraries for every ABI. MediaPipe 0.10.21 ships arm64-v8a,
+    // armeabi-v7a and x86 only (no x86_64).
     splits {
         abi {
             isEnable = true
             reset()
-            // Override for emulator testing: -Pabis=x86_64
+            // Override with -Pabis=... . Recent x86_64 emulator images run the
+            // arm64-v8a APK through ARM translation; an x86_64 split would
+            // crash for lack of MediaPipe's native library.
             val abis = providers.gradleProperty("abis").orNull
                 ?.split(',')?.map { it.trim() }
                 ?: listOf("arm64-v8a", "armeabi-v7a")
@@ -80,6 +83,9 @@ android {
         named("main") {
             java.srcDirs("src/main/kotlin")
         }
+        named("test") {
+            java.srcDirs("src/test/kotlin")
+        }
     }
 
     androidResources {
@@ -104,6 +110,12 @@ android {
     }
 
     // Dependency metadata blob is only useful for Play Store; drop it from the APK.
+    testOptions {
+        // android.jar stubs (e.g. Log) return defaults instead of throwing.
+        unitTests.isReturnDefaultValues = true
+        unitTests.all { it.testLogging { showStandardStreams = true } }
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -129,4 +141,6 @@ dependencies {
     }
 
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
 }

@@ -19,6 +19,9 @@
     <string name="status_running">الخدمة: تعمل</string>
     <string name="status_stopped">الخدمة: متوقفة</string>
 
+    <string name="pointer_speed_title">سرعة المؤشر</string>
+    <string name="pointer_speed">سرعة المؤشر: %1$s×</string>
+
     <string name="grant_permissions">منح أذونات الكاميرا والإشعارات</string>
     <string name="enable_accessibility">تفعيل خدمة إمكانية الوصول</string>
     <string name="enable_overlay">السماح بالعرض فوق التطبيقات</string>

@@ -30,6 +30,22 @@
         android:fontFamily="monospace"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+    <TextView
+        android:id="@+id/speedLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+    <com.google.android.material.slider.Slider
+        android:id="@+id/speedSlider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/pointer_speed_title"
+        android:stepSize="0.1"
+        android:valueFrom="0.5"
+        android:valueTo="2.0" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/permissionButton"
         android:layout_width="match_parent"

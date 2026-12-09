@@ -83,7 +83,7 @@ jobs:
       - name: Build APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon \
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon \
             -PversionName=${{ needs.version.outputs.name }} \
             -PversionCode=${{ needs.version.outputs.code }}
 

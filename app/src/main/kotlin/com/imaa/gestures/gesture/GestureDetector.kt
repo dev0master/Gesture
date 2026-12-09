@@ -29,7 +29,19 @@ import kotlin.math.sqrt
  *   Pressing ──held ≥ LONG_PRESS_MS──► (emit LongPress) Consumed
  *   Consumed ──release──► Idle
  */
-class GestureDetector {
+class GestureDetector(
+    /**
+     * Landmark whose stillness gates a tap. 8 (index tip) is the original
+     * behavior; the service uses 5 (index knuckle), which stays still while
+     * the fingers pinch.
+     */
+    private val pointerLandmark: Int = 8,
+    /**
+     * If set, the stillness threshold is this fraction of hand size instead
+     * of the fixed [STABILITY_THRESHOLD], so it behaves the same near or far.
+     */
+    private val stabilityRelative: Float? = null,
+) {
 
     // Press state
     private var pressState: PressPhase = PressPhase.Idle
@@ -53,9 +65,11 @@ class GestureDetector {
     private var backPoseHeldSinceMs: Long? = null
     private var lastBackAtMs: Long = 0L
 
-    fun process(landmarks: List<NormalizedLandmark>): Result {
+    fun process(
+        landmarks: List<NormalizedLandmark>,
+        now: Long = SystemClock.uptimeMillis(),
+    ): Result {
         if (landmarks.size < 21) {
-            val now = SystemClock.uptimeMillis()
             var event: GestureEvent? = null
             if (rockerState != RockerState.Inactive &&
                 now - rockerLastPoseSeenMs > ROCKER_TIMEOUT_MS
@@ -69,15 +83,15 @@ class GestureDetector {
             return Result(cursor = null, event = event)
         }
 
-        val now = SystemClock.uptimeMillis()
         val wrist = landmarks[0]
         val middleMcp = landmarks[9]
         val handSize = distance(wrist, middleMcp).coerceAtLeast(0.001f)
 
         val indexTip = landmarks[8]
         val thumbTip = landmarks[4]
-        val fingerX = indexTip.x()
-        val fingerY = indexTip.y()
+        val fingerX = landmarks[pointerLandmark].x()
+        val fingerY = landmarks[pointerLandmark].y()
+        val stabilityThreshold = stabilityRelative?.let { it * handSize } ?: STABILITY_THRESHOLD
 
         val pinchRatio = distance(thumbTip, indexTip) / handSize
         val isPinching = pinchRatio < PINCH_RATIO_THRESHOLD
@@ -116,7 +130,7 @@ class GestureDetector {
                 //   3. index finger isn't fully curled (rejects fist-like poses)
                 //   4. rearm cooldown after the previous press
                 if (isPinching &&
-                    isCursorStable(now) &&
+                    isCursorStable(now, stabilityThreshold) &&
                     isIndexNotCurled(landmarks, wrist) &&
                     now - lastPressEndedAtMs > REARM_COOLDOWN_MS
                 ) {
@@ -212,7 +226,7 @@ class GestureDetector {
      * STABILITY_WINDOW_MS. Used to reject pinches made while the hand is
      * actively moving (those are almost always accidental).
      */
-    private fun isCursorStable(now: Long): Boolean {
+    private fun isCursorStable(now: Long, threshold: Float): Boolean {
         var count = 0
         var minX = Float.POSITIVE_INFINITY
         var maxX = Float.NEGATIVE_INFINITY
@@ -227,8 +241,8 @@ class GestureDetector {
             if (sample.y > maxY) maxY = sample.y
         }
         if (count < MIN_STABILITY_SAMPLES) return false
-        return (maxX - minX) < STABILITY_THRESHOLD &&
-            (maxY - minY) < STABILITY_THRESHOLD
+        return (maxX - minX) < threshold &&
+            (maxY - minY) < threshold
     }
 
     /**

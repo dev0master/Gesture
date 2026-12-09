@@ -13,8 +13,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import com.google.android.material.slider.Slider
 import com.imaa.gestures.service.GestureForegroundService
 import com.imaa.gestures.ui.PermissionsHelper
+import com.imaa.gestures.ui.PointerSettings
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,6 +26,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var accessibilityButton: Button
     private lateinit var overlayButton: Button
     private lateinit var startStopButton: Button
+    private lateinit var speedLabel: TextView
+    private lateinit var speedSlider: Slider
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -44,6 +49,20 @@ class MainActivity : AppCompatActivity() {
         }
         overlayButton.setOnClickListener { openOverlaySettings() }
         startStopButton.setOnClickListener { toggleService() }
+
+        speedLabel = findViewById(R.id.speedLabel)
+        speedSlider = findViewById(R.id.speedSlider)
+        // Snap the stored value to the slider's 0.1 steps (Slider rejects off-step values).
+        val stored = PointerSettings.speed(this)
+        speedSlider.value = (Math.round(stored * 10f) / 10f)
+            .coerceIn(PointerSettings.SPEED_MIN, PointerSettings.SPEED_MAX)
+        speedSlider.setLabelFormatter { formatSpeed(it) + "×" }
+        showSpeed(speedSlider.value)
+        // The running service listens for this preference and applies it live.
+        speedSlider.addOnChangeListener { _, value, fromUser ->
+            showSpeed(value)
+            if (fromUser) PointerSettings.setSpeed(this, value)
+        }
     }
 
     override fun onResume() {
@@ -115,6 +134,12 @@ class MainActivity : AppCompatActivity() {
             append(getString(if (running) R.string.status_running else R.string.status_stopped))
         }
     }
+
+    private fun showSpeed(value: Float) {
+        speedLabel.text = getString(R.string.pointer_speed, formatSpeed(value))
+    }
+
+    private fun formatSpeed(value: Float): String = String.format(Locale.US, "%.1f", value)
 
     private fun mark(ok: Boolean): String = if (ok) "✓" else "✗"
 }
