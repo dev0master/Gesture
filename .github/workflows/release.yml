@@ -1,0 +1,155 @@
+# Builds the Android APKs and the Windows exe, then publishes a GitHub Release.
+# Trigger: push a tag like v0.1.0   (git tag v0.1.0 && git push origin v0.1.0)
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64   base64 of imaa-release.keystore
+#   ANDROID_STORE_PASSWORD    keystore password
+#   ANDROID_KEY_ALIAS         key alias
+#   ANDROID_KEY_PASSWORD      key password
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (e.g. 0.1.0). Builds artifacts only; no release."
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  MODEL_URL: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+  MODEL_SHA256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          raw="${{ github.event.inputs.version || github.ref_name }}"
+          name="${raw#v}"
+          if ! [[ "$name" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Version '$raw' is not semantic (expected v1.2.3)"; exit 1
+          fi
+          code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch hand model
+        run: |
+          curl -fsSL "$MODEL_URL" -o app/src/main/assets/hand_landmarker.task
+          echo "$MODEL_SHA256  app/src/main/assets/hand_landmarker.task" | sha256sum -c -
+
+      - name: Set up release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Android signing secrets are missing. Without them updates could not be installed over earlier versions."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > imaa-release.keystore
+          {
+            echo "storeFile=imaa-release.keystore"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -PversionName=${{ needs.version.outputs.name }} \
+            -PversionCode=${{ needs.version.outputs.code }}
+
+      - name: Verify signature and rename
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          mkdir -p out
+          for abi in arm64-v8a armeabi-v7a; do
+            src=app/build/outputs/apk/release/app-$abi-release.apk
+            "$apksigner" verify "$src"
+            cp "$src" "out/Imaa-${{ needs.version.outputs.name }}-android-$abi.apk"
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build exe
+        shell: pwsh
+        env:
+          PYTHON: python
+        run: |
+          ./desktop/build.ps1 -Version "${{ needs.version.outputs.name }}"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item desktop/dist/Imaa.exe "out/Imaa-${{ needs.version.outputs.name }}-windows-x64.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*.exe
+          if-no-files-found: error
+
+  release:
+    needs: [version, android, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Imaa ${{ needs.version.outputs.name }}
+          body_path: .github/release-notes.md
+          prerelease: ${{ contains(needs.version.outputs.name, '-') }}
+          files: dist/*
