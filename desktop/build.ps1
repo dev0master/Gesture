@@ -2,7 +2,9 @@
 #   powershell -ExecutionPolicy Bypass -File desktop\build.ps1 [-Version 0.1.0]
 param([string]$Version = "0.1.0")
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+# Work from the script folder, and restore the caller's folder when done.
+Push-Location $PSScriptRoot
+try {
 
 $python = if ($env:PYTHON) { $env:PYTHON } else { "py -3.12" }
 if (-not (Test-Path ".venv-build")) { Invoke-Expression "$python -m venv .venv-build" }
@@ -55,3 +57,6 @@ $result = if (Test-Path $report) { (Get-Content $report -Raw).Trim() } else { "n
 if ($p.ExitCode -ne 0 -or $result -ne "OK") { throw "Self-test failed: $result" }
 Write-Host "Self-test: $result"
 Get-Item dist\Imaa.exe | Select-Object Name, @{n="MB";e={[math]::Round($_.Length/1MB,1)}}
+} finally {
+    Pop-Location
+}
