@@ -6,13 +6,24 @@ webcam and mapped to mouse and keyboard input.
 
 | Gesture | Android | Windows |
 |---|---|---|
-| Move index finger | cursor dot | mouse pointer + cursor dot |
+| Point and move the hand | cursor dot | mouse pointer (relative, like a touchpad) + cursor dot |
 | Pinch | tap | left click |
 | Hold pinch ≥ 0.6 s | long press | right click |
 | ✌️ then ☝️ / ✊ | continuous swipe | continuous mouse wheel |
 | 🤙 pinky held 1 s | Back | Browser Back key |
 
 `Ctrl+Alt+G` toggles start/stop system-wide.
+
+### Pointer model (`imaa/pointer.py`)
+Desktop-only; the Android app keeps absolute fingertip mapping.
+- Tracks the **index knuckle** (landmark 5), which stays put while pinching, so clicks don't drag the pointer.
+- **Relative motion in palm lengths**: identical hand motion gives identical pointer travel at any distance. The pointer resumes from its current position when the hand returns.
+- **One Euro filter + dead band** (a fraction of palm size with a 4 px floor) to stop resting jitter; speed-based acceleration (0.4x slow to 2.2x fast).
+- **Click lock**: freezes once the fingers start closing, rewinds to the last open-hand position on press, and holds 250 ms after release. Clicks land on the frozen pointer.
+- A separate thread glides the real pointer toward the target at 144 Hz.
+- Settings (camera, speed) are saved in `%APPDATA%\Imaa\settings.json`.
+
+Tests: `python -m unittest discover -s tests` (from `desktop/`) simulate a 21-point hand with camera noise and check click drift, distance invariance and jitter.
 
 ## Run from source
 ```powershell

@@ -114,6 +114,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Pointer and gesture tests
+        working-directory: desktop
+        run: python -m unittest discover -s tests -v
+
       - name: Build exe
         shell: pwsh
         env:

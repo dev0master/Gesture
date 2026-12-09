@@ -7,6 +7,7 @@ Pipeline (mirrors the Android app):
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import threading
@@ -19,13 +20,20 @@ from typing import Optional
 from . import win32
 from .gesture_detector import (Back, CursorState, Direction, GestureDetector, LongPress,
                                RockerState, ScrollStart, ScrollStop, Tap)
+from .pointer import PointerController
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 MODEL_NAME = "hand_landmarker.task"
 
-# Fraction of the camera frame ignored on each side, so the screen edges are
-# reachable without the hand leaving the camera's view.
-CURSOR_MARGIN = 0.10
+# Pointer glide: updates per second and fraction of the remaining distance
+# covered each update (higher = snappier, lower = silkier).
+MOVER_HZ = 144
+MOVER_EASING = 0.35
+# Before a pinch counts as a click, the index knuckle must have stayed within
+# this fraction of the hand's size for a quarter second.
+CLICK_STILLNESS = 0.25
+# Pointer speed slider range (multiplier on the base gain).
+SPEED_MIN, SPEED_MAX = 0.5, 2.0
 # Continuous scroll speed (wheel units per tick, tick length in seconds).
 SCROLL_STEP = 30
 SCROLL_TICK_S = 0.075
@@ -47,6 +55,7 @@ STRINGS = {
         "title": "Imaa",
         "subtitle": "Control your computer with hand gestures",
         "camera": "Camera",
+        "speed": "Pointer speed",
         "start": "Start",
         "stop": "Stop",
         "stopped": "Stopped",
@@ -57,12 +66,13 @@ STRINGS = {
         "error": "Error: {msg}",
         "guide_title": "Gestures",
         "guide": [
-            ("☝", "Move your index finger to move the pointer"),
-            ("👌", "Pinch thumb + index: click"),
+            ("☝", "Point with your index finger and move your hand"),
+            ("✋", "Hide your hand to reposition, like lifting a mouse"),
+            ("👌", "Hold still, then pinch thumb + index: click"),
             ("👌", "Hold the pinch ~0.6 s: right-click"),
             ("✌", "Victory sign: enter scroll mode"),
-            ("☝", "Then point: scroll (like swiping up on a phone)"),
-            ("✊", "Then fist: scroll the other way"),
+            ("☝", "Then point: scroll down"),
+            ("✊", "Then fist: scroll up"),
             ("🤙", "Pinky only, hold 1 s: Back"),
         ],
         "hotkey": "Start or stop from anywhere:",
@@ -72,6 +82,7 @@ STRINGS = {
         "title": "إيماءة",
         "subtitle": "تحكّم بالكمبيوتر بإيماءات اليد",
         "camera": "الكاميرا",
+        "speed": "سرعة المؤشر",
         "start": "تشغيل",
         "stop": "إيقاف",
         "stopped": "متوقف",
@@ -82,12 +93,13 @@ STRINGS = {
         "error": "خطأ: {msg}",
         "guide_title": "الإيماءات",
         "guide": [
-            ("☝", "حرّك السبابة لتحريك المؤشر"),
-            ("👌", "اقرص الإبهام مع السبابة: نقرة"),
+            ("☝", "أشِر بالسبابة وحرّك يدك لتحريك المؤشر"),
+            ("✋", "أخفِ يدك لتعيد تموضعها، مثل رفع الماوس"),
+            ("👌", "ثبّت يدك ثم اقرص الإبهام مع السبابة: نقرة"),
             ("👌", "أبقِ القرصة نحو نصف ثانية: نقرة يمين"),
             ("✌", "علامة النصر: وضع التمرير"),
-            ("☝", "ثم أشِر بالسبابة: تمرير (مثل السحب لأعلى في الهاتف)"),
-            ("✊", "ثم اقبض يدك: تمرير بالاتجاه الآخر"),
+            ("☝", "ثم أشِر بالسبابة: تمرير للأسفل"),
+            ("✊", "ثم اقبض يدك: تمرير للأعلى"),
             ("🤙", "الخنصر وحده لمدة ثانية: رجوع"),
         ],
         "hotkey": "للتشغيل أو الإيقاف من أي مكان اضغط",
@@ -110,6 +122,33 @@ def find_model() -> Optional[str]:
         if os.path.isfile(path):
             return os.path.abspath(path)
     return None
+
+
+SETTINGS_PATH = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "Imaa", "settings.json")
+DEFAULT_SETTINGS = {"camera": 0, "speed": 1.0}
+
+
+def load_settings() -> dict:
+    settings = dict(DEFAULT_SETTINGS)
+    try:
+        with open(SETTINGS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data.get("camera"), int) and 0 <= data["camera"] <= 3:
+            settings["camera"] = data["camera"]
+        if isinstance(data.get("speed"), (int, float)):
+            settings["speed"] = min(max(float(data["speed"]), SPEED_MIN), SPEED_MAX)
+    except (OSError, ValueError):
+        pass
+    return settings
+
+
+def save_settings(settings: dict) -> None:
+    try:
+        os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
+        with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+            json.dump(settings, f)
+    except OSError:
+        pass
 
 
 def _import_mediapipe():
@@ -171,10 +210,86 @@ class Scroller:
 
 
 # ----------------------------------------------------------------------------
+# Smooth pointer motion
+# ----------------------------------------------------------------------------
+class CursorMover(threading.Thread):
+    """Glides the real mouse pointer toward the target at display rate.
+
+    Detection runs at camera speed (~30 fps); moving the pointer only then
+    looks steppy. This thread eases toward the latest target ~144 times a
+    second, so motion is fluid. It only drives the mouse while a hand is in
+    view, so the physical mouse works normally otherwise.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(name="imaa-cursor", daemon=True)
+        self._lock = threading.Lock()
+        self._quit = threading.Event()
+        self._target: Optional[tuple[float, float]] = None
+        self._current: Optional[tuple[float, float]] = None
+        self._last_set: Optional[tuple[int, int]] = None
+        self.active = False
+
+    def engage(self) -> None:
+        with self._lock:
+            if not self.active:
+                x, y = win32.cursor_pos()
+                self._current = self._target = (float(x), float(y))
+                self._last_set = (x, y)
+                self.active = True
+
+    def release(self) -> None:
+        with self._lock:
+            self.active = False
+
+    def position(self) -> tuple[float, float]:
+        with self._lock:
+            if self._current is not None:
+                return self._current
+        x, y = win32.cursor_pos()
+        return float(x), float(y)
+
+    def set_target(self, target: tuple[float, float]) -> None:
+        with self._lock:
+            self._target = target
+
+    def snap(self) -> tuple[int, int]:
+        """Jump straight to the target (used right before a click)."""
+        with self._lock:
+            if self._target is not None:
+                self._current = self._target
+            x, y = (round(v) for v in (self._current or win32.cursor_pos()))
+            win32.move_cursor(x, y)
+            self._last_set = (x, y)
+            return x, y
+
+    def close(self) -> None:
+        self._quit.set()
+
+    def run(self) -> None:
+        period = 1.0 / MOVER_HZ
+        while not self._quit.is_set():
+            with self._lock:
+                if self.active and self._target is not None and self._current is not None:
+                    cx, cy = self._current
+                    tx, ty = self._target
+                    cx += (tx - cx) * MOVER_EASING
+                    cy += (ty - cy) * MOVER_EASING
+                    if abs(tx - cx) < 0.3 and abs(ty - cy) < 0.3:
+                        cx, cy = tx, ty
+                    self._current = (cx, cy)
+                    pos = (round(cx), round(cy))
+                    if pos != self._last_set:
+                        win32.move_cursor(*pos)
+                        self._last_set = pos
+            time.sleep(period)
+
+
+# ----------------------------------------------------------------------------
 # Camera + detection engine
 # ----------------------------------------------------------------------------
 class Engine(threading.Thread):
-    def __init__(self, camera_index: int, model_path: str) -> None:
+    def __init__(self, camera_index: int, model_path: str, speed: float = 1.0) -> None:
         super().__init__(name="imaa-engine", daemon=True)
         self.camera_index = camera_index
         self.model_path = model_path
@@ -184,22 +299,19 @@ class Engine(threading.Thread):
         # Latest state for the UI thread (screen pixels).
         self.cursor: Optional[tuple[int, int, bool]] = None
         self.rocker: RockerState = RockerState.INACTIVE
-        self._screen_w, self._screen_h = win32.screen_size()
+        screen_w, screen_h = win32.screen_size()
+        self.pointer = PointerController(screen_w, screen_h, speed)
+        self._mover = CursorMover()
         self._scroller = Scroller()
-        self._last_moved: Optional[tuple[int, int]] = None
+
+    def set_speed(self, speed: float) -> None:
+        self.pointer.speed = speed
 
     def stop(self) -> None:
         self._stop_event.set()
 
-    def _to_screen(self, xn: float, yn: float) -> tuple[int, int]:
-        # Webcam images are not mirrored, so flip X like the Android app does.
-        u = ((1.0 - xn) - CURSOR_MARGIN) / (1.0 - 2 * CURSOR_MARGIN)
-        v = (yn - CURSOR_MARGIN) / (1.0 - 2 * CURSOR_MARGIN)
-        u = min(max(u, 0.0), 1.0)
-        v = min(max(v, 0.0), 1.0)
-        return round(u * (self._screen_w - 1)), round(v * (self._screen_h - 1))
-
     def run(self) -> None:
+        self._mover.start()
         try:
             self._run()
         except Exception as exc:  # surface any failure in the UI
@@ -207,6 +319,7 @@ class Engine(threading.Thread):
             self.status = "error"
         finally:
             self._scroller.close()
+            self._mover.close()
             self.cursor = None
             self.rocker = RockerState.INACTIVE
 
@@ -245,7 +358,9 @@ class Engine(threading.Thread):
             self.status = "no_camera"
             return
 
-        detector = GestureDetector()
+        # Click gating watches the index knuckle (still while pinching) and
+        # scales its stillness threshold with hand size (same near or far).
+        detector = GestureDetector(pointer_landmark=5, stability_relative=CLICK_STILLNESS)
         self.status = "running"
         last_ts = 0
         try:
@@ -254,39 +369,44 @@ class Engine(threading.Thread):
                 if not ok:
                     time.sleep(0.01)
                     continue
+                h, w = frame.shape[:2]
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                ts = int(time.monotonic() * 1000)
+                now = time.monotonic() * 1000.0
+                ts = int(now)
                 if ts <= last_ts:
                     ts = last_ts + 1
                 last_ts = ts
                 result = landmarker.detect_for_video(
                     mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
                 hand = result.hand_landmarks[0] if result.hand_landmarks else None
-                frame_result = detector.process(hand)
-                self._apply(frame_result.cursor, frame_result.event)
+                frame_result = detector.process(hand, now)
+                self._apply(hand, w / h, frame_result.cursor, frame_result.event, now)
                 self.rocker = detector.rocker_state
         finally:
             self._scroller.stop()
+            self._mover.release()
             cap.release()
             landmarker.close()
 
-    def _apply(self, cursor: Optional[CursorState], event) -> None:
-        if cursor is not None:
-            sx, sy = self._to_screen(cursor.x, cursor.y)
-            if self._last_moved != (sx, sy):
-                win32.move_cursor(sx, sy)
-                self._last_moved = (sx, sy)
-            self.cursor = (sx, sy, cursor.pressed)
-        else:
+    def _apply(self, hand, aspect: float, cursor: Optional[CursorState], event, now: float) -> None:
+        if hand is None or cursor is None:
+            self.pointer.hand_lost()
+            self._mover.release()
             self.cursor = None
-            self._last_moved = None
+        else:
+            self._mover.engage()
+            target = self.pointer.update(hand, aspect, cursor.pressed, now, self._mover.position())
+            self._mover.set_target(target)
+            x, y = self._mover.position()
+            self.cursor = (round(x), round(y), cursor.pressed)
 
         if event is None:
             return
+        # Click exactly where the (frozen) pointer is, not where the fingertip went.
         if isinstance(event, Tap):
-            win32.left_click(*self._to_screen(event.x, event.y))
+            win32.left_click(*self._mover.snap())
         elif isinstance(event, LongPress):
-            win32.right_click(*self._to_screen(event.x, event.y))
+            win32.right_click(*self._mover.snap())
         elif isinstance(event, ScrollStart):
             self._scroller.start(event.direction)
         elif isinstance(event, ScrollStop):
@@ -422,6 +542,7 @@ class App:
         self.scale = self.root.winfo_fpixels("1i") / 96.0
 
         self.model_path = find_model()
+        self.settings = load_settings()
         self.engine: Optional[Engine] = None
         self._toggle_requested = False
         self._last_hand_seen = 0.0
@@ -472,7 +593,7 @@ class App:
         row = tk.Frame(pad, bg=BG)
         row.pack(fill="x")
         tk.Label(row, text=t["camera"], font=(font, 10), fg=TEXT, bg=BG).pack(side=side)
-        self.camera_var = tk.StringVar(value="0")
+        self.camera_var = tk.StringVar(value=str(self.settings["camera"]))
         cam = ttk.Combobox(row, textvariable=self.camera_var, values=["0", "1", "2", "3"],
                            width=4, state="readonly", font=(font, 10))
         cam.pack(side=side, padx=8)
@@ -483,6 +604,20 @@ class App:
                                 activeforeground="#FFFFFF", relief="flat", bd=0, padx=22, pady=6,
                                 cursor="hand2")
         self.button.pack(side=other)
+
+        speed_row = tk.Frame(pad, bg=BG)
+        speed_row.pack(fill="x", pady=(12, 0))
+        tk.Label(speed_row, text=t["speed"], font=(font, 10), fg=TEXT, bg=BG).pack(side=side)
+        self.speed_var = tk.DoubleVar(value=self.settings["speed"])
+        style.configure("Speed.Horizontal.TScale", background=PRIMARY, troughcolor="#30363D",
+                        bordercolor=BG, lightcolor=PRIMARY, darkcolor=PRIMARY, gripcount=0)
+        style.map("Speed.Horizontal.TScale", background=[("active", "#388BFD")])
+        ttk.Scale(speed_row, variable=self.speed_var, from_=SPEED_MIN, to=SPEED_MAX,
+                  orient="horizontal", command=self._on_speed, length=round(200 * self.scale),
+                  style="Speed.Horizontal.TScale").pack(side=side, padx=8)
+        self.speed_label = tk.Label(speed_row, text=f"{self.settings['speed']:.1f}×", font=("Consolas", 10),
+                                    fg=TEXT, bg=BG, width=4)
+        self.speed_label.pack(side=side)
 
         self.status_var = tk.StringVar(value=t["stopped"] if self.model_path else t["no_model"])
         self.status = tk.Label(pad, textvariable=self.status_var, font=(font, 10), fg=MUTED, bg=BG,
@@ -510,6 +645,15 @@ class App:
         if not self.model_path:
             self.button.configure(state="disabled")
 
+    def _on_speed(self, _value: str) -> None:
+        speed = round(self.speed_var.get(), 1)
+        self.speed_label.configure(text=f"{speed:.1f}×")
+        if self.engine:
+            self.engine.set_speed(speed)
+        if speed != self.settings["speed"]:
+            self.settings["speed"] = speed
+            save_settings(self.settings)
+
     def _set_status(self, text: str, color: str = MUTED) -> None:
         if self.status_var.get() != text:
             self.status_var.set(text)
@@ -533,7 +677,9 @@ class App:
     def start(self) -> None:
         if not self.model_path:
             return
-        self.engine = Engine(int(self.camera_var.get()), self.model_path)
+        self.settings["camera"] = int(self.camera_var.get())
+        save_settings(self.settings)
+        self.engine = Engine(self.settings["camera"], self.model_path, self.speed_var.get())
         self.engine.start()
         self.button.configure(text=self.t["stop"], bg=DANGER, activebackground="#F85149")
         self.camera_box.configure(state="disabled")

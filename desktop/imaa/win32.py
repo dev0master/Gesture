@@ -107,6 +107,12 @@ def move_cursor(x: int, y: int) -> None:
     user32.SetCursorPos(int(x), int(y))
 
 
+def cursor_pos() -> tuple[int, int]:
+    pt = wintypes.POINT()
+    user32.GetCursorPos(ctypes.byref(pt))
+    return pt.x, pt.y
+
+
 def left_click(x: int, y: int) -> None:
     move_cursor(x, y)
     _send(_mouse(MOUSEEVENTF_LEFTDOWN), _mouse(MOUSEEVENTF_LEFTUP))

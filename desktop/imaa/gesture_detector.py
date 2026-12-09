@@ -122,7 +122,16 @@ def _dist(a, b) -> float:
 
 
 class GestureDetector:
-    def __init__(self) -> None:
+    def __init__(self, pointer_landmark: int = 8,
+                 stability_relative: Optional[float] = None) -> None:
+        """``pointer_landmark``: point whose stillness gates a click (8 = index
+        tip, as on Android; the desktop uses 5, the index knuckle, which stays
+        still while pinching). ``stability_relative``: if set, the stillness
+        threshold is this fraction of hand size instead of a fixed
+        STABILITY_THRESHOLD, so it behaves the same near and far.
+        """
+        self._pointer = pointer_landmark
+        self._stability_relative = stability_relative
         self._press = _Press.IDLE
         self._press_started = 0.0
         self._pressed_x = 0.0
@@ -158,7 +167,9 @@ class GestureDetector:
         wrist = lm[0]
         hand_size = max(_dist(wrist, lm[9]), 0.001)
         index_tip, thumb_tip = lm[8], lm[4]
-        fx, fy = index_tip.x, index_tip.y
+        fx, fy = lm[self._pointer].x, lm[self._pointer].y
+        stability = (self._stability_relative * hand_size
+                     if self._stability_relative is not None else STABILITY_THRESHOLD)
 
         pinch_ratio = _dist(thumb_tip, index_tip) / hand_size
         is_pinching = pinch_ratio < PINCH_RATIO_THRESHOLD
@@ -181,7 +192,7 @@ class GestureDetector:
             if hand_closing:
                 cx, cy = anchor_x, anchor_y
             if (is_pinching
-                    and self._is_cursor_stable(now)
+                    and self._is_cursor_stable(now, stability)
                     and _dist(lm[8], wrist) > _dist(lm[5], wrist) * INDEX_GATE_RATIO
                     and now - self._last_press_ended > REARM_COOLDOWN_MS):
                 self._press = _Press.PRESSING
@@ -236,7 +247,7 @@ class GestureDetector:
         return Result(CursorState(cx, cy, pressed), event)
 
     # ------------------------------------------------------------------
-    def _is_cursor_stable(self, now: float) -> bool:
+    def _is_cursor_stable(self, now: float, threshold: float = STABILITY_THRESHOLD) -> bool:
         xs, ys = [], []
         for s in self._tips:
             if now - s.t > STABILITY_WINDOW_MS:
@@ -245,7 +256,7 @@ class GestureDetector:
             ys.append(s.y)
         if len(xs) < MIN_STABILITY_SAMPLES:
             return False
-        return (max(xs) - min(xs)) < STABILITY_THRESHOLD and (max(ys) - min(ys)) < STABILITY_THRESHOLD
+        return (max(xs) - min(xs)) < threshold and (max(ys) - min(ys)) < threshold
 
     @staticmethod
     def _extended(lm, tip: int, mcp: int) -> bool:

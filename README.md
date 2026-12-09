@@ -41,6 +41,7 @@
 1. شغّل ملف الـ `exe` مباشرة، فهو لا يحتاج إلى تثبيت.
 2. إذا ظهرت رسالة **«Windows protected your PC»** فاضغط **More info** ثم **Run anyway**. تظهر هذه الرسالة لأن البرنامج غير موقّع بشهادة تجارية مدفوعة، وليس لأن فيه خطراً.
 3. اختر رقم الكاميرا (غالباً **0**) واضغط **«تشغيل»**.
+   - شريط **«سرعة المؤشر»** يحدد كم يتحرك المؤشر مع حركة يدك (من 0.5× إلى 2×)، ويحفظ البرنامج اختيارك للمرة القادمة.
 4. اختصار **`Ctrl+Alt+G`** يشغّل البرنامج أو يوقفه من أي مكان، حتى والنافذة مخفية.
 
 <p align="center"><img src="docs/windows-app.png" alt="واجهة إيماءة على الويندوز" width="380"></p>
@@ -58,7 +59,12 @@
 **حرّك طرف السبابة**، فيتبعه المؤشر على الشاشة: يدك إلى اليمين فالمؤشر إلى اليمين، ويدك إلى الأعلى فالمؤشر إلى الأعلى.
 
 - **على الأندرويد:** تظهر دائرة صغيرة شفافة هي المؤشر.
-- **على الويندوز:** يتحرك مؤشر الماوس نفسه. إذا أبعدت يدك عن الكاميرا عاد الماوس لك كالمعتاد.
+- **على الويندوز:** يتحرك مؤشر الماوس نفسه بسلاسة، ويعمل **مثل الماوس أو لوحة اللمس**:
+  - حرّك **يدك كلها** والسبابة ممدودة. البرنامج يتتبع **مفصل السبابة** (أسفل الإصبع) لا طرفها، لذلك لا يتحرك المؤشر حين تثني إصبعك لتنقر.
+  - الحركة نفسها تعطي المسافة نفسها على الشاشة، **سواء كانت يدك قريبة من الكاميرا أو بعيدة**.
+  - الحركة البطيئة دقيقة، والحركة السريعة تقطع الشاشة بسرعة.
+  - إذا وصلت يدك إلى طرف الكاميرا، **أخفِ يدك ثم أعدها** من المنتصف، فيبقى المؤشر مكانه، تماماً كرفع الماوس عن الطاولة.
+  - حين تكون يدك خارج الكاميرا، يعود الماوس الحقيقي لك كالمعتاد.
 
 ### 2. 👌 النقر
 1. ضع المؤشر على ما تريد الضغط عليه، و**ثبّت يدك لحظة**.
@@ -109,6 +115,7 @@
 
 ### إذا لم يعمل كما تتوقع
 - **المؤشر لا يتحرك:** تأكد أن يدك كلها داخل صورة الكاميرا، وأن الإضاءة كافية، وأن الخلفية ليست مزدحمة.
+- **المؤشر بطيء أو سريع جداً (ويندوز):** غيّر شريط «سرعة المؤشر».
 - **النقرة لا تحدث:** ثبّت يدك ربع ثانية قبل القرص، وتأكد أن السبابة ممدودة وليست مثنية بالكامل.
 - **نقرات غير مقصودة:** أبعد يدك عن الكاميرا حين لا تستخدمها، أو أوقف البرنامج (`Ctrl+Alt+G` على الويندوز).
 - **على الويندوز لا تفتح الكاميرا:** أغلق البرامج الأخرى التي تستخدمها (مثل Zoom أو Teams)، أو جرّب رقم كاميرا آخر.
@@ -126,14 +133,14 @@
 
 | Gesture | Android | Windows |
 |---|---|---|
-| ☝️ Move your index finger | moves the cursor dot | moves the mouse pointer |
+| ☝️ Point and move your hand | moves the cursor dot | moves the mouse pointer (like a touchpad) |
 | 👌 Quick pinch (thumb + index) | tap | left click |
 | 👌 Pinch held ~0.5 s | long press | right click |
 | ✌️ then ☝️ | continuous scroll down the page | wheel scroll down |
 | ✌️ then ✊ | continuous scroll up the page | wheel scroll up |
 | 🤙 Pinky only, held 1 s | Back | Back key |
 
-Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. ☝️ and ✊ only scroll after you enter scroll mode with ✌️. Three circles on the left edge show the current scroll state. On Windows, `Ctrl+Alt+G` starts or stops tracking from anywhere.
+Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. ☝️ and ✊ only scroll after you enter scroll mode with ✌️. Three circles on the left edge show the current scroll state. On Windows the pointer works like a touchpad: it follows the index knuckle (so pinching doesn't move it), the same hand motion covers the same screen distance near or far from the camera, and hiding your hand lets you reposition it like lifting a mouse. A *Pointer speed* slider sets the gain. `Ctrl+Alt+G` starts or stops tracking from anywhere.
 
 ### For developers
 - **Android app:** `app/` (Kotlin, CameraX, MediaPipe Hand Landmarker). Build with `./gradlew assembleRelease`; signing reads `keystore.properties` (not in git).
