@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="settings_pointer_entries">
+        <item>@string/settings_pointer_anchored</item>
+        <item>@string/settings_pointer_free</item>
+    </string-array>
+    <string-array name="settings_pointer_values">
+        <item>anchored</item>
+        <item>free</item>
+    </string-array>
+
+    <!-- Discrete actions: labels shown in dropdown -->
+    <string-array name="discrete_action_entries">
+        <item>@string/action_none</item>
+        <item>@string/action_tap</item>
+        <item>@string/action_long_press</item>
+        <item>@string/action_back</item>
+        <item>@string/action_home</item>
+        <item>@string/action_recents</item>
+        <item>@string/action_notifications</item>
+        <item>@string/action_quick_settings</item>
+        <item>@string/action_power_dialog</item>
+        <item>@string/action_lock_screen</item>
+        <item>@string/action_screenshot</item>
+        <item>@string/action_play_pause</item>
+        <item>@string/action_next_track</item>
+        <item>@string/action_prev_track</item>
+        <item>@string/action_volume_up</item>
+        <item>@string/action_volume_down</item>
+        <item>@string/action_swipe_up</item>
+        <item>@string/action_swipe_down</item>
+        <item>@string/action_swipe_left</item>
+        <item>@string/action_swipe_right</item>
+    </string-array>
+
+    <!-- Discrete actions: corresponding ID values stored in SharedPreferences -->
+    <string-array name="discrete_action_values">
+        <item>none</item>
+        <item>tap</item>
+        <item>long_press</item>
+        <item>back</item>
+        <item>home</item>
+        <item>recents</item>
+        <item>notifications</item>
+        <item>quick_settings</item>
+        <item>power_dialog</item>
+        <item>lock_screen</item>
+        <item>screenshot</item>
+        <item>play_pause</item>
+        <item>next_track</item>
+        <item>prev_track</item>
+        <item>volume_up</item>
+        <item>volume_down</item>
+        <item>swipe_up</item>
+        <item>swipe_down</item>
+        <item>swipe_left</item>
+        <item>swipe_right</item>
+    </string-array>
+
+    <!-- Continuous (drag) actions -->
+    <string-array name="continuous_action_entries">
+        <item>@string/caction_none</item>
+        <item>@string/caction_volume</item>
+        <item>@string/caction_seek</item>
+        <item>@string/caction_scroll</item>
+        <item>@string/caction_swipe_horizontal</item>
+    </string-array>
+
+    <string-array name="continuous_action_values">
+        <item>none</item>
+        <item>volume</item>
+        <item>seek</item>
+        <item>scroll</item>
+        <item>swipe_horizontal</item>
+    </string-array>
+</resources>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/settings_section_pointer">
+
+        <ListPreference
+            android:key="pointer_mode"
+            android:title="@string/settings_pointer_mode"
+            android:summary="@string/settings_pointer_mode_summary"
+            android:entries="@array/settings_pointer_entries"
+            android:entryValues="@array/settings_pointer_values"
+            android:defaultValue="anchored" />
+
+        <SeekBarPreference
+            android:key="free_smoothing_ui"
+            android:title="@string/settings_smoothing"
+            android:summary="@string/settings_smoothing_summary"
+            android:defaultValue="7"
+            app:showSeekBarValue="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_section_drag">
+
+        <SeekBarPreference
+            android:key="drag_activation_ui"
+            android:title="@string/settings_drag_threshold"
+            android:summary="@string/settings_drag_threshold_summary"
+            android:defaultValue="60"
+            app:showSeekBarValue="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_section_overlay">
+
+        <SwitchPreferenceCompat
+            android:key="show_hand_landmarks"
+            android:title="@string/settings_show_landmarks"
+            android:summary="@string/settings_show_landmarks_summary"
+            android:defaultValue="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_section_gesture_actions">
+
+        <Preference
+            android:enabled="false"
+            android:selectable="false"
+            android:summary="@string/settings_gesture_actions_intro" />
+
+        <ListPreference
+            android:key="action_tap"
+            android:title="@string/gesture_tap_title"
+            android:dialogTitle="@string/gesture_tap_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="tap" />
+
+        <ListPreference
+            android:key="action_long_press"
+            android:title="@string/gesture_long_press_title"
+            android:dialogTitle="@string/gesture_long_press_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="long_press" />
+
+        <ListPreference
+            android:key="action_secondary_tap"
+            android:title="@string/gesture_secondary_tap_title"
+            android:dialogTitle="@string/gesture_secondary_tap_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="none" />
+
+        <ListPreference
+            android:key="action_back"
+            android:title="@string/gesture_back_title"
+            android:dialogTitle="@string/gesture_back_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="back" />
+
+        <ListPreference
+            android:key="action_flick_up"
+            android:title="@string/gesture_flick_up_title"
+            android:dialogTitle="@string/gesture_flick_up_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="swipe_up" />
+
+        <ListPreference
+            android:key="action_flick_down"
+            android:title="@string/gesture_flick_down_title"
+            android:dialogTitle="@string/gesture_flick_down_title"
+            android:entries="@array/discrete_action_entries"
+            android:entryValues="@array/discrete_action_values"
+            android:defaultValue="swipe_down" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_section_gesture_drags">
+
+        <ListPreference
+            android:key="action_pinch_vertical"
+            android:title="@string/gesture_pinch_vertical_title"
+            android:dialogTitle="@string/gesture_pinch_vertical_title"
+            android:entries="@array/continuous_action_entries"
+            android:entryValues="@array/continuous_action_values"
+            android:defaultValue="volume" />
+
+        <ListPreference
+            android:key="action_pinch_horizontal"
+            android:title="@string/gesture_pinch_horizontal_title"
+            android:dialogTitle="@string/gesture_pinch_horizontal_title"
+            android:entries="@array/continuous_action_entries"
+            android:entryValues="@array/continuous_action_values"
+            android:defaultValue="seek" />
+
+        <ListPreference
+            android:key="action_two_finger_horizontal"
+            android:title="@string/gesture_two_finger_horizontal_title"
+            android:dialogTitle="@string/gesture_two_finger_horizontal_title"
+            android:entries="@array/continuous_action_entries"
+            android:entryValues="@array/continuous_action_values"
+            android:defaultValue="swipe_horizontal" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_section_reset">
+
+        <Preference
+            android:key="reset_defaults"
+            android:title="@string/settings_reset"
+            android:summary="@string/settings_reset_summary" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

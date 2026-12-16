@@ -45,6 +45,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Imaa.Settings" />
+
         <!--
           Foreground service that owns the CameraX pipeline.
           foregroundServiceType="camera" + the matching permission is mandatory

@@ -24,4 +24,86 @@
     <string name="enable_overlay">Allow drawing over apps</string>
     <string name="start_service">Start gesture watcher</string>
     <string name="stop_service">Stop gesture watcher</string>
+    <string name="open_settings">Settings</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_pointer">Pointer</string>
+    <string name="settings_section_drag">Drag</string>
+    <string name="settings_pointer_mode">Pointer mode</string>
+    <string name="settings_pointer_mode_summary">Anchored shows the cursor only when you pinch. Free pointer follows your hand continuously.</string>
+    <string name="settings_pointer_anchored">Anchored</string>
+    <string name="settings_pointer_free">Free pointer</string>
+    <string name="settings_smoothing">Free pointer smoothing</string>
+    <string name="settings_smoothing_summary">Higher = snappier; lower = smoother but laggier.</string>
+    <string name="settings_drag_threshold">Drag activation threshold</string>
+    <string name="settings_drag_threshold_summary">How far you must move while pinching before a drag starts. Higher = more deliberate.</string>
+
+    <string name="settings_section_overlay">Overlays</string>
+    <string name="settings_show_landmarks">Show hand wireframe</string>
+    <string name="settings_show_landmarks_summary">Display a small overlay in the bottom-right that draws what the camera sees of your hand in real time.</string>
+
+    <!-- Gesture mapping section -->
+    <string name="settings_section_gesture_actions">Gesture actions</string>
+    <string name="settings_section_gesture_drags">Drag gestures</string>
+    <string name="settings_gesture_actions_intro">Pick what each gesture should do. Each gesture is described under its name.</string>
+
+    <!-- Gesture names + descriptions (each is the title + summary on a ListPreference) -->
+    <string name="gesture_tap_title">Tap</string>
+    <string name="gesture_tap_desc">Quick pinch with thumb + index, then release. Default: tap on screen.</string>
+    <string name="gesture_long_press_title">Long press</string>
+    <string name="gesture_long_press_desc">Pinch thumb + index and hold for ~0.6 seconds. Default: long-press on screen.</string>
+    <string name="gesture_secondary_tap_title">Secondary tap</string>
+    <string name="gesture_secondary_tap_desc">Quick pinch with thumb + middle finger, then release. Default: nothing.</string>
+    <string name="gesture_back_title">Pinky-only hold</string>
+    <string name="gesture_back_desc">Raise only the pinky finger 🤙 and hold for ~0.8 seconds. Default: Back.</string>
+    <string name="gesture_flick_up_title">Flick up</string>
+    <string name="gesture_flick_up_desc">Index finger only ☝️, flick rapidly upward. Default: swipe up (scroll up).</string>
+    <string name="gesture_flick_down_title">Flick down</string>
+    <string name="gesture_flick_down_desc">Index + middle ✌️, flick rapidly downward. Default: swipe down (scroll down).</string>
+    <string name="gesture_pinch_vertical_title">Pinch + drag vertical</string>
+    <string name="gesture_pinch_vertical_desc">Pinch thumb + index, then drag up/down. Continuous. Default: volume.</string>
+    <string name="gesture_pinch_horizontal_title">Pinch + drag horizontal</string>
+    <string name="gesture_pinch_horizontal_desc">Pinch thumb + index, then drag left/right. Continuous. Default: media seek.</string>
+    <string name="gesture_two_finger_horizontal_title">Two-finger pinch + drag horizontal</string>
+    <string name="gesture_two_finger_horizontal_desc">Pinch thumb + middle, then drag left/right. Continuous. Default: horizontal swipe.</string>
+
+    <!-- Action labels -->
+    <string name="action_none">None (do nothing)</string>
+    <string name="action_tap">Tap on screen</string>
+    <string name="action_long_press">Long press on screen</string>
+    <string name="action_back">Back</string>
+    <string name="action_home">Home</string>
+    <string name="action_recents">Recent apps</string>
+    <string name="action_notifications">Open notifications</string>
+    <string name="action_quick_settings">Open quick settings</string>
+    <string name="action_power_dialog">Power menu</string>
+    <string name="action_lock_screen">Lock screen</string>
+    <string name="action_screenshot">Take screenshot</string>
+    <string name="action_play_pause">Play / pause media</string>
+    <string name="action_next_track">Next track</string>
+    <string name="action_prev_track">Previous track</string>
+    <string name="action_volume_up">Volume up</string>
+    <string name="action_volume_down">Volume down</string>
+    <string name="action_swipe_up">Swipe up</string>
+    <string name="action_swipe_down">Swipe down</string>
+    <string name="action_swipe_left">Swipe left</string>
+    <string name="action_swipe_right">Swipe right</string>
+
+    <!-- Continuous action labels -->
+    <string name="caction_none">None (do nothing)</string>
+    <string name="caction_volume">Volume (up raises, down lowers)</string>
+    <string name="caction_seek">Media seek (right forward, left rewind)</string>
+    <string name="caction_scroll">Continuous scroll</string>
+    <string name="caction_swipe_horizontal">Continuous horizontal swipe</string>
+
+    <string name="settings_action_summary_format">%1$s\nCurrent: %2$s</string>
+
+    <string name="settings_section_reset">Reset</string>
+    <string name="settings_reset">Reset to defaults</string>
+    <string name="settings_reset_summary">Restore pointer mode, smoothing, and drag threshold to their original values.</string>
+    <string name="settings_reset_confirm_title">Reset settings?</string>
+    <string name="settings_reset_confirm_message">All gesture settings will return to their default values. This cannot be undone.</string>
+    <string name="settings_reset_confirm_yes">Reset</string>
+    <string name="settings_reset_confirm_no">Cancel</string>
+    <string name="settings_reset_done">Settings restored to defaults</string>
 </resources>

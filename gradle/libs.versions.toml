@@ -1,11 +1,12 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.0.21"
+agp = "9.2.1"
+kotlin = "2.2.10"
 
 coreKtx = "1.13.1"
 appcompat = "1.7.0"
 material = "1.12.0"
 lifecycle = "2.8.7"
+preference = "1.2.1"
 
 camerax = "1.4.1"
 mediapipeTasks = "0.10.21"
@@ -18,6 +19,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 
 androidx-lifecycle-service = { group = "androidx.lifecycle", name = "lifecycle-service", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preference" }
 
 camerax-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 camerax-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }

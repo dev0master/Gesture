@@ -24,4 +24,88 @@
     <string name="enable_overlay">السماح بالعرض فوق التطبيقات</string>
     <string name="start_service">تشغيل مراقب الإيماءات</string>
     <string name="stop_service">إيقاف مراقب الإيماءات</string>
+    <string name="open_settings">الإعدادات</string>
+
+    <!-- شاشة الإعدادات -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_pointer">المؤشر</string>
+    <string name="settings_section_drag">السحب</string>
+    <string name="settings_pointer_mode">وضع المؤشر</string>
+    <string name="settings_pointer_mode_summary">المرسى يعرض المؤشر فقط عند القرص. المؤشر الحر يتبع يدك باستمرار.</string>
+    <string name="settings_pointer_anchored">مرسى</string>
+    <string name="settings_pointer_free">مؤشر حر</string>
+    <string name="settings_smoothing">تنعيم المؤشر الحر</string>
+    <string name="settings_smoothing_summary">القيمة الأعلى = استجابة أسرع، الأقل = أنعم لكن أبطأ.</string>
+    <string name="settings_drag_threshold">عتبة بدء السحب</string>
+    <string name="settings_drag_threshold_summary">المسافة التي يجب تحريكها أثناء القرص قبل أن يبدأ السحب. الأعلى = أكثر تأنياً.</string>
+
+    <string name="settings_section_overlay">العروض الإضافية</string>
+    <string name="settings_show_landmarks">إظهار شبكة اليد</string>
+    <string name="settings_show_landmarks_summary">عرض نافذة صغيرة في وسط الأسفل تعرض ما تراه الكاميرا من يدك في الوقت الفعلي.</string>
+
+    <!-- قسم تخصيص الإيماءات -->
+    <string name="settings_section_gesture_actions">أفعال الإيماءات</string>
+    <string name="settings_section_gesture_drags">إيماءات السحب</string>
+    <string name="settings_gesture_actions_intro">اختر ما تفعله كل إيماءة. شرح كل إيماءة موجود تحت اسمها.</string>
+
+    <!-- أسماء الإيماءات وشروحها -->
+    <string name="gesture_tap_title">نقرة</string>
+    <string name="gesture_tap_desc">قرصة سريعة بالإبهام والسبابة، ثم إفلات. الافتراضي: نقرة على الشاشة.</string>
+    <string name="gesture_long_press_title">ضغطة مطوّلة</string>
+    <string name="gesture_long_press_desc">قرصة بالإبهام والسبابة مع الإمساك حوالي 0.6 ثانية. الافتراضي: ضغطة مطوّلة على الشاشة.</string>
+    <string name="gesture_secondary_tap_title">نقرة ثانوية</string>
+    <string name="gesture_secondary_tap_desc">قرصة سريعة بالإبهام والوسطى، ثم إفلات. الافتراضي: لا شيء.</string>
+    <string name="gesture_back_title">رفع الخنصر فقط</string>
+    <string name="gesture_back_desc">ارفع الخنصر وحده 🤙 وأبقه مرفوعاً حوالي 0.8 ثانية. الافتراضي: رجوع.</string>
+    <string name="gesture_flick_up_title">تقليبة للأعلى</string>
+    <string name="gesture_flick_up_desc">السبابة وحدها ☝️، حركة تقليب سريعة للأعلى. الافتراضي: تمرير لأعلى.</string>
+    <string name="gesture_flick_down_title">تقليبة للأسفل</string>
+    <string name="gesture_flick_down_desc">السبابة والوسطى ✌️، حركة تقليب سريعة للأسفل. الافتراضي: تمرير لأسفل.</string>
+    <string name="gesture_pinch_vertical_title">قرصة + سحب عمودي</string>
+    <string name="gesture_pinch_vertical_desc">قرصة بالإبهام والسبابة ثم سحب لأعلى أو لأسفل. مستمرّة. الافتراضي: مستوى الصوت.</string>
+    <string name="gesture_pinch_horizontal_title">قرصة + سحب أفقي</string>
+    <string name="gesture_pinch_horizontal_desc">قرصة بالإبهام والسبابة ثم سحب يميناً أو يساراً. مستمرّة. الافتراضي: تقديم/إرجاع الوسائط.</string>
+    <string name="gesture_two_finger_horizontal_title">قرصة بإصبعين + سحب أفقي</string>
+    <string name="gesture_two_finger_horizontal_desc">قرصة بالإبهام والوسطى ثم سحب يميناً أو يساراً. مستمرّة. الافتراضي: سحب أفقي.</string>
+
+    <!-- تسميات الأفعال (لحظية) -->
+    <string name="action_none">لا شيء (تجاهل)</string>
+    <string name="action_tap">نقرة على الشاشة</string>
+    <string name="action_long_press">ضغطة مطوّلة على الشاشة</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_home">الشاشة الرئيسية</string>
+    <string name="action_recents">التطبيقات الحديثة</string>
+    <string name="action_notifications">فتح الإشعارات</string>
+    <string name="action_quick_settings">فتح الإعدادات السريعة</string>
+    <string name="action_power_dialog">قائمة الطاقة</string>
+    <string name="action_lock_screen">قفل الشاشة</string>
+    <string name="action_screenshot">لقطة شاشة</string>
+    <string name="action_play_pause">تشغيل / إيقاف الوسائط</string>
+    <string name="action_next_track">المقطع التالي</string>
+    <string name="action_prev_track">المقطع السابق</string>
+    <string name="action_volume_up">رفع الصوت</string>
+    <string name="action_volume_down">خفض الصوت</string>
+    <string name="action_swipe_up">تمرير لأعلى</string>
+    <string name="action_swipe_down">تمرير لأسفل</string>
+    <string name="action_swipe_left">تمرير لليسار</string>
+    <string name="action_swipe_right">تمرير لليمين</string>
+
+    <!-- تسميات الأفعال (مستمرّة) -->
+    <string name="caction_none">لا شيء (تجاهل)</string>
+    <string name="caction_volume">مستوى الصوت (الأعلى يرفع، الأسفل يخفض)</string>
+    <string name="caction_seek">تقديم وإرجاع الوسائط (يمين يقدّم، يسار يُرجع)</string>
+    <string name="caction_scroll">تمرير عمودي مستمر</string>
+    <string name="caction_swipe_horizontal">سحب أفقي مستمر</string>
+
+    <string name="settings_action_summary_format">%1$s\nالحالي: %2$s</string>
+
+    <!-- إعادة الضبط -->
+    <string name="settings_section_reset">إعادة الضبط</string>
+    <string name="settings_reset">إعادة الضبط للقيم الافتراضية</string>
+    <string name="settings_reset_summary">استعادة وضع المؤشر والتنعيم وعتبة السحب وكل تخصيصات الإيماءات إلى القيم الأصلية.</string>
+    <string name="settings_reset_confirm_title">إعادة ضبط الإعدادات؟</string>
+    <string name="settings_reset_confirm_message">سيتم إرجاع جميع إعدادات الإيماءات إلى القيم الافتراضية. لا يمكن التراجع عن هذا.</string>
+    <string name="settings_reset_confirm_yes">إعادة الضبط</string>
+    <string name="settings_reset_confirm_no">إلغاء</string>
+    <string name="settings_reset_done">تمت إعادة الإعدادات للقيم الافتراضية</string>
 </resources>

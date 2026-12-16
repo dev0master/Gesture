@@ -6,4 +6,12 @@
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- Settings uses a standard ActionBar so the title and Up button appear. -->
+    <style name="Theme.Imaa.Settings" parent="Theme.Material3.DayNight">
+        <item name="colorPrimary">@color/imaa_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

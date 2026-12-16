@@ -15,16 +15,19 @@ import com.imaa.gestures.gesture.CursorState
 import kotlin.math.roundToInt
 
 /**
- * A tiny circular overlay drawn over every app via TYPE_APPLICATION_OVERLAY.
+ * Tiny circular overlay drawn over every app via TYPE_APPLICATION_OVERLAY.
  *
  * Visual:
  *   - 28 dp diameter circle.
  *   - Idle: white fill at 45% opacity, thin black ring at 70% opacity.
  *   - Pressing: white fill at 85% opacity, thicker blue ring, scaled to 80%.
  *
- * Lifetime is owned by [com.imaa.gestures.service.GestureForegroundService] —
- * it's added when the first hand frame arrives and removed when the service
- * stops or the hand has been gone for a short timeout.
+ * Visibility:
+ *   - In Anchored mode the cursor's [CursorState.isVisible] flips on pinch /
+ *     hand-closing and off when the hand opens; we fade the view alpha on
+ *     each transition so the dot doesn't pop.
+ *   - In Free mode it stays visible whenever the hand is in frame; the fade
+ *     animates in once, then updates layout each frame.
  */
 class CursorOverlay(private val context: Context) {
 
@@ -37,6 +40,7 @@ class CursorOverlay(private val context: Context) {
 
     private val view: View = View(context).apply {
         background = createBackground(pressed = false)
+        alpha = 0f
     }
 
     private val params = WindowManager.LayoutParams(
@@ -56,18 +60,16 @@ class CursorOverlay(private val context: Context) {
 
     private var attached: Boolean = false
     private var lastPressed: Boolean = false
+    private var lastVisible: Boolean = false
     private var lastUpdateMs: Long = 0L
 
     /**
-     * Update the dot to the given normalized landmark coordinates. Mirrors X
-     * for the front camera. Adds the view to the window the first time it is
-     * called and updates the layout on every subsequent call.
+     * Push the latest cursor state. Mirrors X for the front camera. Adds the
+     * view to the window the first time it is called and keeps the layout in
+     * sync afterwards. [CursorState.isVisible] drives a 150 ms alpha fade.
      */
     fun update(state: CursorState) {
-        if (!Settings.canDrawOverlays(context)) {
-            // No-op silently — the user hasn't granted overlay permission yet.
-            return
-        }
+        if (!Settings.canDrawOverlays(context)) return
         val wm = windowManager ?: return
 
         val dm = context.resources.displayMetrics
@@ -99,6 +101,16 @@ class CursorOverlay(private val context: Context) {
             Log.w(TAG, "overlay update failed: ${t.message}")
             attached = false
         }
+
+        if (attached && state.isVisible != lastVisible) {
+            view.animate().cancel()
+            view.animate()
+                .alpha(if (state.isVisible) 1f else 0f)
+                .setDuration(FADE_DURATION_MS)
+                .start()
+            lastVisible = state.isVisible
+        }
+
         lastUpdateMs = SystemClock.uptimeMillis()
     }
 
@@ -106,12 +118,15 @@ class CursorOverlay(private val context: Context) {
         val wm = windowManager ?: return
         if (!attached) return
         try {
+            view.animate().cancel()
             wm.removeView(view)
         } catch (t: Throwable) {
             Log.w(TAG, "overlay remove failed: ${t.message}")
         }
         attached = false
         lastPressed = false
+        lastVisible = false
+        view.alpha = 0f
     }
 
     fun release() = hide()
@@ -141,5 +156,6 @@ class CursorOverlay(private val context: Context) {
 
     private companion object {
         const val TAG = "CursorOverlay"
+        const val FADE_DURATION_MS = 150L
     }
 }

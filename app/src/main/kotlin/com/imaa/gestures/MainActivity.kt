@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.imaa.gestures.service.GestureForegroundService
 import com.imaa.gestures.ui.PermissionsHelper
+import com.imaa.gestures.ui.SettingsActivity
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var accessibilityButton: Button
     private lateinit var overlayButton: Button
     private lateinit var startStopButton: Button
+    private lateinit var settingsButton: Button
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -37,6 +39,7 @@ class MainActivity : AppCompatActivity() {
         accessibilityButton = findViewById(R.id.accessibilityButton)
         overlayButton = findViewById(R.id.overlayButton)
         startStopButton = findViewById(R.id.startStopButton)
+        settingsButton = findViewById(R.id.settingsButton)
 
         permissionButton.setOnClickListener { requestRuntimePermissions() }
         accessibilityButton.setOnClickListener {
@@ -44,6 +47,9 @@ class MainActivity : AppCompatActivity() {
         }
         overlayButton.setOnClickListener { openOverlaySettings() }
         startStopButton.setOnClickListener { toggleService() }
+        settingsButton.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
     }
 
     override fun onResume() {

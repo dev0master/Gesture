@@ -64,6 +64,7 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.preference.ktx)
 
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)

@@ -90,6 +90,10 @@ class HandLandmarkerHelper(
 
     private companion object {
         const val TAG = "HandLandmarker"
-        const val MODEL_ASSET_PATH = "hand_landmarker.task"
+        // MediaPipe's Android resource resolver requires the asset path to
+        // contain a slash (resource_util_android.cc enforces this with a
+        // RET_CHECK), so we keep the model under a `models/` subdirectory
+        // of `assets/` rather than at the root.
+        const val MODEL_ASSET_PATH = "models/hand_landmarker.task"
     }
 }
