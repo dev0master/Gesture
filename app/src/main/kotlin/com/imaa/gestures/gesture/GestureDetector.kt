@@ -31,7 +31,19 @@ import kotlin.math.sqrt
  *   FREE     — cursor follows the index fingertip continuously, smoothed by a
  *              One-Euro filter. Visible whenever 21 landmarks are present.
  */
-class GestureDetector {
+class GestureDetector(
+    /**
+     * Landmark whose stillness gates a tap. 8 (index tip) is the original
+     * behavior; the service uses 5 (index knuckle), which stays still while
+     * the fingers pinch.
+     */
+    private val pointerLandmark: Int = 8,
+    /**
+     * If set, the stillness threshold is this fraction of hand size instead
+     * of the fixed [STABILITY_THRESHOLD], so it behaves the same near or far.
+     */
+    private val stabilityRelative: Float? = null,
+) {
 
     // ---- Tunables, mutable so settings can push live updates ----
     @Volatile var pointerMode: PointerMode = PointerMode.ANCHORED
@@ -63,6 +75,7 @@ class GestureDetector {
     private var backHeldSinceMs: Long? = null
     private var lastBackAtMs: Long = 0L
 
+<<<<<<< HEAD
     // ---- Free-mode smoothing ----
     private val xFilter = OneEuroFilter()
     private val yFilter = OneEuroFilter()
@@ -91,15 +104,41 @@ class GestureDetector {
         }
         lastHandSeenAtMs = now
 
+=======
+    fun process(
+        landmarks: List<NormalizedLandmark>,
+        now: Long = SystemClock.uptimeMillis(),
+    ): Result {
+        if (landmarks.size < 21) {
+            var event: GestureEvent? = null
+            if (rockerState != RockerState.Inactive &&
+                now - rockerLastPoseSeenMs > ROCKER_TIMEOUT_MS
+            ) {
+                val wasScrolling = rockerState == RockerState.ScrollUp ||
+                    rockerState == RockerState.ScrollDown
+                rockerState = RockerState.Inactive
+                if (wasScrolling) event = GestureEvent.ScrollStop
+            }
+            resetTransientState()
+            return Result(cursor = null, event = event)
+        }
+
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         val wrist = landmarks[0]
         val middleMcp = landmarks[9]
         val handSize = distance(wrist, middleMcp).coerceAtLeast(0.001f)
 
         val thumbTip = landmarks[4]
+<<<<<<< HEAD
         val indexTip = landmarks[8]
         val middleTip = landmarks[12]
         val fingerX = indexTip.x()
         val fingerY = indexTip.y()
+=======
+        val fingerX = landmarks[pointerLandmark].x()
+        val fingerY = landmarks[pointerLandmark].y()
+        val stabilityThreshold = stabilityRelative?.let { it * handSize } ?: STABILITY_THRESHOLD
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
         val primaryRatio = distance(thumbTip, indexTip) / handSize
         val secondaryRatio = distance(thumbTip, middleTip) / handSize
@@ -123,9 +162,75 @@ class GestureDetector {
         val secondaryActive = secondaryRatio < PINCH_RATIO_THRESHOLD &&
             (primaryRatio - secondaryRatio) > PINCH_MARGIN
 
+<<<<<<< HEAD
         // Lock-once-engaged: only one kind can hold non-Idle phase at a time.
         val primaryLocksOut = primary.phase != PressPhase.Idle
         val secondaryLocksOut = secondary.phase != PressPhase.Idle
+=======
+        // ---------- Press state machine (Tap / LongPress) ----------
+        when (pressState) {
+            PressPhase.Idle -> {
+                // Freeze the visible cursor as soon as the fingers start
+                // closing — even before the pinch threshold is hit — so the
+                // dot doesn't drift while the user is trying to click.
+                if (handIsClosing) {
+                    cursorX = anchorX
+                    cursorY = anchorY
+                }
+                // Four gates against accidental clicks:
+                //   1. pinch confirmed (ratio < threshold)
+                //   2. hand has been still for STABILITY_WINDOW_MS (no clicks while moving)
+                //   3. index finger isn't fully curled (rejects fist-like poses)
+                //   4. rearm cooldown after the previous press
+                if (isPinching &&
+                    isCursorStable(now, stabilityThreshold) &&
+                    isIndexNotCurled(landmarks, wrist) &&
+                    now - lastPressEndedAtMs > REARM_COOLDOWN_MS
+                ) {
+                    pressState = PressPhase.Pressing
+                    pressStartedAtMs = now
+                    pressedX = anchorX
+                    pressedY = anchorY
+                    cursorIsPressed = true
+                    cursorX = pressedX
+                    cursorY = pressedY
+                }
+            }
+            PressPhase.Pressing -> {
+                cursorIsPressed = true
+                cursorX = pressedX
+                cursorY = pressedY
+                val held = now - pressStartedAtMs
+                if (!isPinching) {
+                    // Suppress flicker-pinches: only register Tap if the
+                    // pinch was held at least MIN_TAP_HOLD_MS.
+                    if (held >= MIN_TAP_HOLD_MS) {
+                        event = GestureEvent.Tap(pressedX, pressedY)
+                    }
+                    pressState = PressPhase.Idle
+                    lastPressEndedAtMs = now
+                    cursorIsPressed = false
+                    cursorX = fingerX
+                    cursorY = fingerY
+                } else if (held >= LONG_PRESS_THRESHOLD_MS) {
+                    event = GestureEvent.LongPress(pressedX, pressedY)
+                    pressState = PressPhase.Consumed
+                }
+            }
+            PressPhase.Consumed -> {
+                cursorIsPressed = isPinching
+                cursorX = pressedX
+                cursorY = pressedY
+                if (!isPinching) {
+                    pressState = PressPhase.Idle
+                    lastPressEndedAtMs = now
+                    cursorIsPressed = false
+                    cursorX = fingerX
+                    cursorY = fingerY
+                }
+            }
+        }
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
         pendingEvent = null
 
@@ -199,6 +304,7 @@ class GestureDetector {
      * implements the user-confirmed "real downward motion for two-finger flick"
      * — the same upward motion with a victory pose will NOT fire.
      */
+<<<<<<< HEAD
     private fun updateFlick(
         landmarks: List<NormalizedLandmark>,
         fingerX: Float,
@@ -483,6 +589,9 @@ class GestureDetector {
 
     /** Stayed within a small box for STABILITY_WINDOW_MS — rejects pinches mid-motion. */
     private fun isCursorStable(now: Long): Boolean {
+=======
+    private fun isCursorStable(now: Long, threshold: Float): Boolean {
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         var count = 0
         var minX = Float.POSITIVE_INFINITY
         var maxX = Float.NEGATIVE_INFINITY
@@ -497,8 +606,8 @@ class GestureDetector {
             if (sample.y > maxY) maxY = sample.y
         }
         if (count < MIN_STABILITY_SAMPLES) return false
-        return (maxX - minX) < STABILITY_THRESHOLD &&
-            (maxY - minY) < STABILITY_THRESHOLD
+        return (maxX - minX) < threshold &&
+            (maxY - minY) < threshold
     }
 
     /** Index finger isn't fully curled (rejects fist-like poses with low pinch ratio). */

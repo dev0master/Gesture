@@ -5,12 +5,16 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.content.Intent
 import android.graphics.Path
+<<<<<<< HEAD
 import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
+=======
+import android.util.Log
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 import android.view.accessibility.AccessibilityEvent
 import com.imaa.gestures.gesture.Axis
 import com.imaa.gestures.gesture.ContinuousAction
@@ -18,8 +22,12 @@ import com.imaa.gestures.gesture.FlickDirection
 import com.imaa.gestures.gesture.GestureAction
 import com.imaa.gestures.gesture.GestureBus
 import com.imaa.gestures.gesture.GestureEvent
+<<<<<<< HEAD
 import com.imaa.gestures.gesture.PinchKind
 import com.imaa.gestures.gesture.Settings
+=======
+import com.imaa.gestures.ui.ScreenSize
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,8 +49,13 @@ import kotlinx.coroutines.launch
  *   - 3 continuous drag gestures pick from [ContinuousAction] (Volume/Seek/Scroll/
  *     Swipe-Horizontal/None). The drag's locked axis carries the direction sign.
  *
+<<<<<<< HEAD
  * Front-camera coordinates are mirrored on X (the user's right hand appears on
  * the left of the camera image). Mirroring is centralised in [dispatchPointStroke].
+=======
+ * Tap / LongPress positions arrive in screen pixels (the foreground service's
+ * PointerController already mirrors the camera image and maps to the screen).
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
  */
 class GestureAccessibilityService : AccessibilityService() {
 
@@ -87,6 +100,7 @@ class GestureAccessibilityService : AccessibilityService() {
     private fun handle(event: GestureEvent) {
         Log.i(TAG, "executing $event")
         when (event) {
+<<<<<<< HEAD
             is GestureEvent.Tap ->
                 executeDiscrete(Settings.tapAction.value, event.xNorm, event.yNorm)
             is GestureEvent.LongPress ->
@@ -169,9 +183,20 @@ class GestureAccessibilityService : AccessibilityService() {
     // ---- Single-stroke gesture primitives ----
 
     private fun dispatchPointStroke(xNorm: Float, yNorm: Float, durationMs: Long) {
+=======
+            is GestureEvent.Tap -> dispatchPointStroke(event.x, event.y, TAP_DURATION_MS)
+            is GestureEvent.LongPress -> dispatchPointStroke(event.x, event.y, LONG_PRESS_DURATION_MS)
+            is GestureEvent.ScrollStart -> startContinuousScroll(event.direction)
+            GestureEvent.ScrollStop -> stopContinuousScroll()
+            GestureEvent.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
+        }
+    }
+
+    private fun dispatchPointStroke(rawX: Float, rawY: Float, durationMs: Long) {
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         val (w, h) = screenSize()
-        val x = ((1f - xNorm) * w).coerceIn(0f, w - 1f) // mirror X for front camera
-        val y = (yNorm * h).coerceIn(0f, h - 1f)
+        val x = rawX.coerceIn(0f, w - 1f)
+        val y = rawY.coerceIn(0f, h - 1f)
 
         val path = Path().apply { moveTo(x, y) }
         val gesture = GestureDescription.Builder()
@@ -385,14 +410,8 @@ class GestureAccessibilityService : AccessibilityService() {
     }
 
     private fun screenSize(): Pair<Float, Float> {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val wm = getSystemService(WINDOW_SERVICE) as WindowManager
-            val bounds = wm.maximumWindowMetrics.bounds
-            return bounds.width().toFloat() to bounds.height().toFloat()
-        }
-        @Suppress("DEPRECATION")
-        val dm = resources.displayMetrics
-        return dm.widthPixels.toFloat() to dm.heightPixels.toFloat()
+        val (w, h) = ScreenSize.of(this)
+        return w.toFloat() to h.toFloat()
     }
 
     private data class DragKey(val kind: PinchKind, val axis: Axis)

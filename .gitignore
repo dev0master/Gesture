@@ -9,7 +9,20 @@ captures/
 .cxx/
 *.apk
 *.keystore
+keystore.properties
 app/release/
 
 # MediaPipe model file (~6MB) — download separately, see README/instructions
 app/src/main/assets/hand_landmarker.task
+
+# Windows desktop build
+desktop/.venv/
+desktop/.venv-build/
+desktop/build/
+desktop/dist/
+desktop/hand_landmarker.task
+desktop/version_info.txt
+__pycache__/
+.kotlin/
+.claude-flow/
+.swarm/

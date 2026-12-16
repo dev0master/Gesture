@@ -29,7 +29,8 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
  */
 class HandLandmarkerHelper(
     context: Context,
-    private val onResult: (HandLandmarkerResult) -> Unit,
+    /** Called with the result and the (upright) image's width and height. */
+    private val onResult: (HandLandmarkerResult, Int, Int) -> Unit,
 ) {
 
     private val handLandmarker: HandLandmarker
@@ -48,7 +49,7 @@ class HandLandmarkerHelper(
             .setMinHandDetectionConfidence(0.5f)
             .setMinHandPresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
-            .setResultListener { result, _ -> onResult(result) }
+            .setResultListener { result, input -> onResult(result, input.width, input.height) }
             .setErrorListener { e -> Log.e(TAG, "MediaPipe error", e) }
             .build()
 

@@ -19,6 +19,9 @@
     <string name="status_running">Service: running</string>
     <string name="status_stopped">Service: stopped</string>
 
+    <string name="pointer_speed_title">Pointer speed</string>
+    <string name="pointer_speed">Pointer speed: %1$s×</string>
+
     <string name="grant_permissions">Grant camera &amp; notifications</string>
     <string name="enable_accessibility">Enable accessibility service</string>
     <string name="enable_overlay">Allow drawing over apps</string>

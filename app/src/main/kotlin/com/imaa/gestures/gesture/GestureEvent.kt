@@ -1,6 +1,7 @@
 package com.imaa.gestures.gesture
 
 /**
+<<<<<<< HEAD
  * Spatial-Touch-style event vocabulary.
  *
  * Two pinch kinds (PRIMARY = thumb+index, SECONDARY = thumb+middle) each emit
@@ -17,6 +18,22 @@ sealed class GestureEvent {
 
     /** Primary pinch held > LONG_PRESS_THRESHOLD_MS without crossing drag threshold. */
     data class LongPress(val xNorm: Float, val yNorm: Float) : GestureEvent()
+=======
+ * Discrete gestures.
+ *
+ * Tap / LongPress positions: [GestureDetector] fills them with normalized
+ * image coordinates; [com.imaa.gestures.service.GestureForegroundService]
+ * replaces them with the cursor's screen position in pixels (from
+ * [PointerController]) before publishing on [GestureBus]. Consumers of the
+ * bus therefore always receive screen pixels.
+ */
+sealed class GestureEvent {
+    /** Single tap at the given position. */
+    data class Tap(val x: Float, val y: Float) : GestureEvent()
+
+    /** Long press at the given position. */
+    data class LongPress(val x: Float, val y: Float) : GestureEvent()
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
     /** Secondary quick pinch (thumb+middle). Currently unmapped. */
     data object SecondaryTap : GestureEvent()
@@ -67,6 +84,7 @@ enum class Axis { HORIZONTAL, VERTICAL }
 enum class FlickDirection { UP, DOWN }
 
 /**
+<<<<<<< HEAD
  * Continuous cursor state pushed every frame the hand is visible. Coordinates
  * are normalized to [0, 1] in the rotated image frame; consumers (overlay,
  * accessibility service) handle the front-camera X mirroring themselves.
@@ -74,10 +92,16 @@ enum class FlickDirection { UP, DOWN }
  * [isVisible] is true when the cursor should be drawn. In Anchored mode this
  * is only true while a press/drag is in progress; in Free mode it's true
  * whenever the hand is in frame.
+=======
+ * Cursor state pushed every frame the hand is visible.
+ *
+ * As returned by [GestureDetector], [x]/[y] are normalized image coordinates;
+ * on [GestureBus] they are screen pixels computed by [PointerController].
+>>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
  */
 data class CursorState(
-    val xNorm: Float,
-    val yNorm: Float,
+    val x: Float,
+    val y: Float,
     val isPressed: Boolean,
     val isVisible: Boolean = true,
 )
