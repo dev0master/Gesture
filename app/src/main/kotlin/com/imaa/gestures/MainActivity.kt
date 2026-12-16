@@ -16,12 +16,9 @@ import androidx.core.net.toUri
 import com.google.android.material.slider.Slider
 import com.imaa.gestures.service.GestureForegroundService
 import com.imaa.gestures.ui.PermissionsHelper
-<<<<<<< HEAD
-import com.imaa.gestures.ui.SettingsActivity
-=======
 import com.imaa.gestures.ui.PointerSettings
+import com.imaa.gestures.ui.SettingsActivity
 import java.util.Locale
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
 class MainActivity : AppCompatActivity() {
 
@@ -30,12 +27,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var accessibilityButton: Button
     private lateinit var overlayButton: Button
     private lateinit var startStopButton: Button
-<<<<<<< HEAD
     private lateinit var settingsButton: Button
-=======
     private lateinit var speedLabel: TextView
     private lateinit var speedSlider: Slider
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -58,10 +52,9 @@ class MainActivity : AppCompatActivity() {
         }
         overlayButton.setOnClickListener { openOverlaySettings() }
         startStopButton.setOnClickListener { toggleService() }
-<<<<<<< HEAD
         settingsButton.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
-=======
+        }
 
         speedLabel = findViewById(R.id.speedLabel)
         speedSlider = findViewById(R.id.speedSlider)
@@ -75,7 +68,6 @@ class MainActivity : AppCompatActivity() {
         speedSlider.addOnChangeListener { _, value, fromUser ->
             showSpeed(value)
             if (fromUser) PointerSettings.setSpeed(this, value)
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         }
     }
 

@@ -18,28 +18,19 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
- * Tiny circular overlay drawn over every app via TYPE_APPLICATION_OVERLAY.
+ * A tiny circular overlay drawn over every app via TYPE_APPLICATION_OVERLAY.
  *
  * Visual:
  *   - 28 dp diameter circle.
  *   - Idle: white fill at 45% opacity, thin black ring at 70% opacity.
  *   - Pressing: white fill at 85% opacity, thicker blue ring, scaled to 80%.
  *
-<<<<<<< HEAD
- * Visibility:
- *   - In Anchored mode the cursor's [CursorState.isVisible] flips on pinch /
- *     hand-closing and off when the hand opens; we fade the view alpha on
- *     each transition so the dot doesn't pop.
- *   - In Free mode it stays visible whenever the hand is in frame; the fade
- *     animates in once, then updates layout each frame.
-=======
  * Positions are screen pixels from [com.imaa.gestures.gesture.PointerController];
  * the dot glides toward each new position on every display frame.
  *
  * Lifetime is owned by [com.imaa.gestures.service.GestureForegroundService] —
  * it's added when the first hand frame arrives and removed when the service
  * stops or the hand has been gone for a short timeout.
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
  */
 class CursorOverlay(private val context: Context) {
 
@@ -52,7 +43,6 @@ class CursorOverlay(private val context: Context) {
 
     private val view: View = View(context).apply {
         background = createBackground(pressed = false)
-        alpha = 0f
     }
 
     private val params = WindowManager.LayoutParams(
@@ -74,7 +64,6 @@ class CursorOverlay(private val context: Context) {
 
     private var attached: Boolean = false
     private var lastPressed: Boolean = false
-    private var lastVisible: Boolean = false
     private var lastUpdateMs: Long = 0L
 
     // Glide: camera frames arrive ~12x/s; the dot eases toward the latest
@@ -114,17 +103,14 @@ class CursorOverlay(private val context: Context) {
     }
 
     /**
-<<<<<<< HEAD
-     * Push the latest cursor state. Mirrors X for the front camera. Adds the
-     * view to the window the first time it is called and keeps the layout in
-     * sync afterwards. [CursorState.isVisible] drives a 150 ms alpha fade.
-=======
      * Move the dot toward the given screen position (pixels). Adds the view
      * the first time it is called; afterwards the dot glides to each new target.
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
      */
     fun update(state: CursorState) {
-        if (!Settings.canDrawOverlays(context)) return
+        if (!Settings.canDrawOverlays(context)) {
+            // No-op silently — the user hasn't granted overlay permission yet.
+            return
+        }
         val wm = windowManager ?: return
 
         targetX = state.x
@@ -155,16 +141,6 @@ class CursorOverlay(private val context: Context) {
             lastFrameNanos = 0L
             choreographer.postFrameCallback(frameCallback)
         }
-
-        if (attached && state.isVisible != lastVisible) {
-            view.animate().cancel()
-            view.animate()
-                .alpha(if (state.isVisible) 1f else 0f)
-                .setDuration(FADE_DURATION_MS)
-                .start()
-            lastVisible = state.isVisible
-        }
-
         lastUpdateMs = SystemClock.uptimeMillis()
     }
 
@@ -194,15 +170,12 @@ class CursorOverlay(private val context: Context) {
         gliding = false
         if (!attached) return
         try {
-            view.animate().cancel()
             wm.removeView(view)
         } catch (t: Throwable) {
             Log.w(TAG, "overlay remove failed: ${t.message}")
         }
         attached = false
         lastPressed = false
-        lastVisible = false
-        view.alpha = 0f
     }
 
     fun release() = hide()
@@ -232,11 +205,7 @@ class CursorOverlay(private val context: Context) {
 
     private companion object {
         const val TAG = "CursorOverlay"
-<<<<<<< HEAD
-        const val FADE_DURATION_MS = 150L
-=======
         // ~63% of the remaining distance is covered every 40 ms.
         const val GLIDE_TIME_CONSTANT_MS = 40f
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
     }
 }

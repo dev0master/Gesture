@@ -31,14 +31,7 @@
 
     <!-- شاشة الإعدادات -->
     <string name="settings_title">الإعدادات</string>
-    <string name="settings_section_pointer">المؤشر</string>
     <string name="settings_section_drag">السحب</string>
-    <string name="settings_pointer_mode">وضع المؤشر</string>
-    <string name="settings_pointer_mode_summary">المرسى يعرض المؤشر فقط عند القرص. المؤشر الحر يتبع يدك باستمرار.</string>
-    <string name="settings_pointer_anchored">مرسى</string>
-    <string name="settings_pointer_free">مؤشر حر</string>
-    <string name="settings_smoothing">تنعيم المؤشر الحر</string>
-    <string name="settings_smoothing_summary">القيمة الأعلى = استجابة أسرع، الأقل = أنعم لكن أبطأ.</string>
     <string name="settings_drag_threshold">عتبة بدء السحب</string>
     <string name="settings_drag_threshold_summary">المسافة التي يجب تحريكها أثناء القرص قبل أن يبدأ السحب. الأعلى = أكثر تأنياً.</string>
 
@@ -105,7 +98,7 @@
     <!-- إعادة الضبط -->
     <string name="settings_section_reset">إعادة الضبط</string>
     <string name="settings_reset">إعادة الضبط للقيم الافتراضية</string>
-    <string name="settings_reset_summary">استعادة وضع المؤشر والتنعيم وعتبة السحب وكل تخصيصات الإيماءات إلى القيم الأصلية.</string>
+    <string name="settings_reset_summary">استعادة عتبة السحب وشبكة اليد وكل تخصيصات الإيماءات إلى القيم الأصلية.</string>
     <string name="settings_reset_confirm_title">إعادة ضبط الإعدادات؟</string>
     <string name="settings_reset_confirm_message">سيتم إرجاع جميع إعدادات الإيماءات إلى القيم الافتراضية. لا يمكن التراجع عن هذا.</string>
     <string name="settings_reset_confirm_yes">إعادة الضبط</string>

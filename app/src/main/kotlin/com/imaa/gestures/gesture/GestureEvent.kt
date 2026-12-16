@@ -1,7 +1,6 @@
 package com.imaa.gestures.gesture
 
 /**
-<<<<<<< HEAD
  * Spatial-Touch-style event vocabulary.
  *
  * Two pinch kinds (PRIMARY = thumb+index, SECONDARY = thumb+middle) each emit
@@ -10,16 +9,6 @@ package com.imaa.gestures.gesture
  *
  * Mapping to system actions (Volume, Seek, Scroll, Swipe) lives in the
  * AccessibilityService, not in the detector.
- */
-sealed class GestureEvent {
-
-    /** Primary quick pinch (thumb+index) at normalized image coordinates (0..1). */
-    data class Tap(val xNorm: Float, val yNorm: Float) : GestureEvent()
-
-    /** Primary pinch held > LONG_PRESS_THRESHOLD_MS without crossing drag threshold. */
-    data class LongPress(val xNorm: Float, val yNorm: Float) : GestureEvent()
-=======
- * Discrete gestures.
  *
  * Tap / LongPress positions: [GestureDetector] fills them with normalized
  * image coordinates; [com.imaa.gestures.service.GestureForegroundService]
@@ -28,12 +17,12 @@ sealed class GestureEvent {
  * bus therefore always receive screen pixels.
  */
 sealed class GestureEvent {
-    /** Single tap at the given position. */
+
+    /** Primary quick pinch (thumb+index) at the given position. */
     data class Tap(val x: Float, val y: Float) : GestureEvent()
 
-    /** Long press at the given position. */
+    /** Primary pinch held > LONG_PRESS_THRESHOLD_MS without crossing drag threshold. */
     data class LongPress(val x: Float, val y: Float) : GestureEvent()
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
     /** Secondary quick pinch (thumb+middle). Currently unmapped. */
     data object SecondaryTap : GestureEvent()
@@ -84,24 +73,13 @@ enum class Axis { HORIZONTAL, VERTICAL }
 enum class FlickDirection { UP, DOWN }
 
 /**
-<<<<<<< HEAD
- * Continuous cursor state pushed every frame the hand is visible. Coordinates
- * are normalized to [0, 1] in the rotated image frame; consumers (overlay,
- * accessibility service) handle the front-camera X mirroring themselves.
- *
- * [isVisible] is true when the cursor should be drawn. In Anchored mode this
- * is only true while a press/drag is in progress; in Free mode it's true
- * whenever the hand is in frame.
-=======
  * Cursor state pushed every frame the hand is visible.
  *
  * As returned by [GestureDetector], [x]/[y] are normalized image coordinates;
  * on [GestureBus] they are screen pixels computed by [PointerController].
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
  */
 data class CursorState(
     val x: Float,
     val y: Float,
     val isPressed: Boolean,
-    val isVisible: Boolean = true,
 )

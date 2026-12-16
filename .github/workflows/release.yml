@@ -58,8 +58,8 @@ jobs:
 
       - name: Fetch hand model
         run: |
-          curl -fsSL "$MODEL_URL" -o app/src/main/assets/hand_landmarker.task
-          echo "$MODEL_SHA256  app/src/main/assets/hand_landmarker.task" | sha256sum -c -
+          curl -fsSL "$MODEL_URL" -o app/src/main/assets/models/hand_landmarker.task
+          echo "$MODEL_SHA256  app/src/main/assets/models/hand_landmarker.task" | sha256sum -c -
 
       - name: Set up release signing
         env:

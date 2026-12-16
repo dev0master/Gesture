@@ -30,7 +30,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
         preferenceManager.sharedPreferencesName = ImaaSettings.PREF_NAME
         setPreferencesFromResource(R.xml.preferences, rootKey)
 
-        configureSmoothingSeekBar()
         configureDragActivationSeekBar()
         configureGestureActionPreferences()
         configureResetButton()
@@ -47,24 +46,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) = Unit
-
-    private fun configureSmoothingSeekBar() {
-        val pref = findPreference<SeekBarPreference>(KEY_SMOOTHING_UI) ?: return
-        pref.min = 1
-        pref.max = 50
-        val current = prefs().getFloat(
-            ImaaSettings.KEY_FREE_SMOOTHING,
-            ImaaSettings.DEFAULT_FREE_SMOOTHING_BETA,
-        )
-        pref.value = betaToProgress(current)
-        pref.setOnPreferenceChangeListener { _, newValue ->
-            val progress = (newValue as? Int) ?: return@setOnPreferenceChangeListener false
-            prefs().edit()
-                .putFloat(ImaaSettings.KEY_FREE_SMOOTHING, progressToBeta(progress))
-                .apply()
-            true
-        }
-    }
 
     private fun configureDragActivationSeekBar() {
         val pref = findPreference<SeekBarPreference>(KEY_DRAG_UI) ?: return
@@ -154,8 +135,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
 
     private fun resetToDefaults() {
         prefs().edit()
-            .putString(ImaaSettings.KEY_POINTER_MODE, ImaaSettings.DEFAULT_POINTER_MODE)
-            .putFloat(ImaaSettings.KEY_FREE_SMOOTHING, ImaaSettings.DEFAULT_FREE_SMOOTHING_BETA)
             .putFloat(ImaaSettings.KEY_DRAG_ACTIVATION, ImaaSettings.DEFAULT_DRAG_ACTIVATION_NORM)
             .putBoolean(ImaaSettings.KEY_SHOW_HAND_LANDMARKS, ImaaSettings.DEFAULT_SHOW_HAND_LANDMARKS)
             .putString(ImaaSettings.KEY_ACTION_TAP, ImaaSettings.DEFAULT_ACTION_TAP.id)
@@ -170,10 +149,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
             .apply()
 
         // Refresh the visible UI without recreating the fragment.
-        findPreference<ListPreference>(ImaaSettings.KEY_POINTER_MODE)?.value =
-            ImaaSettings.DEFAULT_POINTER_MODE
-        findPreference<SeekBarPreference>(KEY_SMOOTHING_UI)?.value =
-            betaToProgress(ImaaSettings.DEFAULT_FREE_SMOOTHING_BETA)
         findPreference<SeekBarPreference>(KEY_DRAG_UI)?.value =
             (ImaaSettings.DEFAULT_DRAG_ACTIVATION_NORM * 1000f).toInt()
         findPreference<SwitchPreferenceCompat>(ImaaSettings.KEY_SHOW_HAND_LANDMARKS)
@@ -205,24 +180,10 @@ class SettingsFragment : PreferenceFragmentCompat(),
         requireContext().applicationContext
             .getSharedPreferences(ImaaSettings.PREF_NAME, 0)
 
-    private fun progressToBeta(progress: Int): Float {
-        val frac = (progress - 1).coerceAtLeast(0) / 49f
-        return ImaaSettings.MIN_FREE_SMOOTHING_BETA +
-            frac * (ImaaSettings.MAX_FREE_SMOOTHING_BETA - ImaaSettings.MIN_FREE_SMOOTHING_BETA)
-    }
-
-    private fun betaToProgress(beta: Float): Int {
-        val span = ImaaSettings.MAX_FREE_SMOOTHING_BETA - ImaaSettings.MIN_FREE_SMOOTHING_BETA
-        if (span <= 0f) return 1
-        val frac = ((beta - ImaaSettings.MIN_FREE_SMOOTHING_BETA) / span).coerceIn(0f, 1f)
-        return (1 + frac * 49f).toInt().coerceIn(1, 50)
-    }
-
     private companion object {
         // SeekBar UI keys — distinct from the underlying float keys to keep
         // the integer-progress preference value separate from the float we
         // actually consume in the detector.
-        const val KEY_SMOOTHING_UI = "free_smoothing_ui"
         const val KEY_DRAG_UI = "drag_activation_ui"
         const val KEY_RESET = "reset_defaults"
     }

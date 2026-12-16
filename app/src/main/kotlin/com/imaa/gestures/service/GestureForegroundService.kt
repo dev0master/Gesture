@@ -10,24 +10,18 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
-import com.imaa.gestures.camera.CameraSource
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
+import com.imaa.gestures.camera.CameraSource
 import com.imaa.gestures.gesture.CursorState
 import com.imaa.gestures.gesture.GestureBus
 import com.imaa.gestures.gesture.GestureDetector
 import com.imaa.gestures.gesture.GestureEvent
-<<<<<<< HEAD
+import com.imaa.gestures.gesture.PointerController
 import com.imaa.gestures.gesture.Settings
 import com.imaa.gestures.ui.CursorOverlay
 import com.imaa.gestures.ui.HandLandmarkOverlay
-=======
-import com.imaa.gestures.gesture.PointerController
-import com.imaa.gestures.ui.CursorOverlay
 import com.imaa.gestures.ui.PointerSettings
 import com.imaa.gestures.ui.ScreenSize
-import com.imaa.gestures.ui.RockerOverlay
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 import com.imaa.gestures.vision.HandLandmarkerHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -40,16 +34,11 @@ import kotlinx.coroutines.launch
  *   CameraX frame
  *      └─► HandLandmarkerHelper.detectAsync (off-thread on MediaPipe's worker)
  *             └─► result callback
-<<<<<<< HEAD
- *                    └─► GestureDetector.process → (cursor, handVisible, event)
- *                           ├─► GestureBus.setCursor / setHandVisible / setDrag
- *                           └─► GestureBus.emit (consumed by AccessibilityService)
-=======
- *                    ├─► GestureDetector.process → (pinch state, event)
+ *                    ├─► GestureDetector.process → (pinch state, handVisible, event)
+ *                    │      └─► GestureBus.setHandVisible / setDrag
  *                    └─► PointerController.update → cursor in screen pixels
  *                           ├─► GestureBus.setCursor (drives overlay on main)
  *                           └─► GestureBus.emit, taps at the cursor (AccessibilityService)
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
  */
 class GestureForegroundService : LifecycleService() {
 
@@ -89,8 +78,6 @@ class GestureForegroundService : LifecycleService() {
     private val hideOverlayRunnable = Runnable { overlay?.hide() }
     private var cursorCollectionJob: Job? = null
     private var landmarksCollectionJob: Job? = null
-    private var pointerModeJob: Job? = null
-    private var smoothingJob: Job? = null
     private var dragActivationJob: Job? = null
     private var showLandmarksJob: Job? = null
 
@@ -102,23 +89,20 @@ class GestureForegroundService : LifecycleService() {
         overlay = CursorOverlay(applicationContext)
         handLandmarkOverlay = HandLandmarkOverlay(applicationContext)
 
-<<<<<<< HEAD
-        // If the MediaPipe model is missing or fails to load we stop the
-        // service instead of letting the exception kill the whole app.
-        handLandmarker = try {
-            HandLandmarkerHelper(applicationContext) { result -> onLandmarkResult(result) }
-        } catch (t: Throwable) {
-            Log.e(TAG, "HandLandmarker init failed; stopping service", t)
-            stopSelf()
-            return
-=======
         val (screenW, screenH) = ScreenSize.of(applicationContext)
         pointer = PointerController(screenW, screenH, PointerSettings.speed(applicationContext))
         PointerSettings.prefs(applicationContext).registerOnSharedPreferenceChangeListener(speedListener)
 
-        handLandmarker = HandLandmarkerHelper(applicationContext) { result, imageW, imageH ->
-            onHandResult(result.landmarks().firstOrNull(), imageW, imageH)
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
+        // If the MediaPipe model is missing or fails to load we stop the
+        // service instead of letting the exception kill the whole app.
+        handLandmarker = try {
+            HandLandmarkerHelper(applicationContext) { result, imageW, imageH ->
+                onHandResult(result.landmarks().firstOrNull(), imageW, imageH)
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "HandLandmarker init failed; stopping service", t)
+            stopSelf()
+            return
         }
 
         cursorCollectionJob = lifecycleScope.launch {
@@ -126,9 +110,6 @@ class GestureForegroundService : LifecycleService() {
                 mainHandler.removeCallbacks(hideOverlayRunnable)
                 if (state != null) {
                     overlay?.update(state)
-                    if (!state.isVisible) {
-                        mainHandler.postDelayed(hideOverlayRunnable, OVERLAY_HIDE_DELAY_MS)
-                    }
                 } else {
                     mainHandler.postDelayed(hideOverlayRunnable, OVERLAY_HIDE_DELAY_MS)
                 }
@@ -137,19 +118,6 @@ class GestureForegroundService : LifecycleService() {
 
         // Live settings observers — flipping a preference updates the running detector
         // without restarting the service.
-        pointerModeJob = lifecycleScope.launch {
-            Settings.pointerMode.collect { mode ->
-                gestureDetector.pointerMode = when (mode) {
-                    Settings.PointerMode.ANCHORED -> GestureDetector.PointerMode.ANCHORED
-                    Settings.PointerMode.FREE -> GestureDetector.PointerMode.FREE
-                }
-            }
-        }
-        smoothingJob = lifecycleScope.launch {
-            Settings.freeSmoothingBeta.collect { beta ->
-                gestureDetector.setFreeSmoothingBeta(beta)
-            }
-        }
         dragActivationJob = lifecycleScope.launch {
             Settings.dragActivationNorm.collect { value ->
                 gestureDetector.dragActivationNorm = value
@@ -178,37 +146,6 @@ class GestureForegroundService : LifecycleService() {
         Log.i(TAG, "service started")
     }
 
-    /** Runs on MediaPipe's result thread. */
-    private fun onHandResult(landmarks: List<NormalizedLandmark>?, imageW: Int, imageH: Int) {
-        val now = SystemClock.uptimeMillis()
-        // Empty landmarks still go through the detector so the rocker timeout
-        // can fire ScrollStop if the hand is lost mid-scroll.
-        val frame = gestureDetector.process(landmarks ?: emptyList(), now)
-
-        if (landmarks == null || imageW <= 0 || imageH <= 0) {
-            pointer.handLost()
-            GestureBus.setCursor(null)
-        } else {
-            val (screenW, screenH) = ScreenSize.of(applicationContext)
-            pointer.setScreenSize(screenW, screenH)
-            val pressed = frame.cursor?.isPressed == true
-            pointer.update(landmarks, imageW.toFloat() / imageH, pressed, now)
-            GestureBus.setCursor(CursorState(pointer.x, pointer.y, pressed || pointer.frozen))
-        }
-        GestureBus.setRocker(gestureDetector.currentRockerState)
-
-        // Taps land where the (locked) cursor is, not where the fingertip was.
-        val event = when (val e = frame.event) {
-            is GestureEvent.Tap -> GestureEvent.Tap(pointer.x, pointer.y)
-            is GestureEvent.LongPress -> GestureEvent.LongPress(pointer.x, pointer.y)
-            else -> e
-        }
-        event?.let {
-            Log.i(TAG, "gesture detected: $it")
-            GestureBus.emit(it)
-        }
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
@@ -225,10 +162,6 @@ class GestureForegroundService : LifecycleService() {
         cursorCollectionJob = null
         landmarksCollectionJob?.cancel()
         landmarksCollectionJob = null
-        pointerModeJob?.cancel()
-        pointerModeJob = null
-        smoothingJob?.cancel()
-        smoothingJob = null
         dragActivationJob?.cancel()
         dragActivationJob = null
         showLandmarksJob?.cancel()
@@ -254,22 +187,36 @@ class GestureForegroundService : LifecycleService() {
         super.onDestroy()
     }
 
-    private fun onLandmarkResult(result: HandLandmarkerResult) {
-        val landmarks = result.landmarks().firstOrNull()
+    /** Runs on MediaPipe's result thread. */
+    private fun onHandResult(landmarks: List<NormalizedLandmark>?, imageW: Int, imageH: Int) {
+        val now = SystemClock.uptimeMillis()
         // When the hand leaves the frame we still feed empty landmarks through
         // the detector so any active drag is force-released into a DragEnd event.
-        val frame = if (landmarks == null) {
-            gestureDetector.process(emptyList())
+        val frame = gestureDetector.process(landmarks ?: emptyList(), now)
+
+        if (landmarks == null || imageW <= 0 || imageH <= 0) {
+            pointer.handLost()
+            GestureBus.setCursor(null)
         } else {
-            gestureDetector.process(landmarks)
+            val (screenW, screenH) = ScreenSize.of(applicationContext)
+            pointer.setScreenSize(screenW, screenH)
+            val pressed = frame.cursor?.isPressed == true
+            pointer.update(landmarks, imageW.toFloat() / imageH, pressed, now)
+            GestureBus.setCursor(CursorState(pointer.x, pointer.y, pressed || pointer.frozen))
         }
-        GestureBus.setCursor(frame.cursor)
         GestureBus.setHandVisible(frame.handVisible)
         GestureBus.setLandmarks(landmarks)
-        frame.event?.let { event ->
-            Log.i(TAG, "gesture detected: $event")
-            updateDragHud(event)
-            GestureBus.emit(event)
+
+        // Taps land where the (locked) cursor is, not where the fingertip was.
+        val event = when (val e = frame.event) {
+            is GestureEvent.Tap -> GestureEvent.Tap(pointer.x, pointer.y)
+            is GestureEvent.LongPress -> GestureEvent.LongPress(pointer.x, pointer.y)
+            else -> e
+        }
+        event?.let {
+            Log.i(TAG, "gesture detected: $it")
+            updateDragHud(it)
+            GestureBus.emit(it)
         }
     }
 

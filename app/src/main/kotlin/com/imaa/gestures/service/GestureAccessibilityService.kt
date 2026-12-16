@@ -5,16 +5,11 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.content.Intent
 import android.graphics.Path
-<<<<<<< HEAD
 import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
-import android.view.WindowManager
-=======
-import android.util.Log
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 import android.view.accessibility.AccessibilityEvent
 import com.imaa.gestures.gesture.Axis
 import com.imaa.gestures.gesture.ContinuousAction
@@ -22,12 +17,9 @@ import com.imaa.gestures.gesture.FlickDirection
 import com.imaa.gestures.gesture.GestureAction
 import com.imaa.gestures.gesture.GestureBus
 import com.imaa.gestures.gesture.GestureEvent
-<<<<<<< HEAD
 import com.imaa.gestures.gesture.PinchKind
 import com.imaa.gestures.gesture.Settings
-=======
 import com.imaa.gestures.ui.ScreenSize
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,13 +41,9 @@ import kotlinx.coroutines.launch
  *   - 3 continuous drag gestures pick from [ContinuousAction] (Volume/Seek/Scroll/
  *     Swipe-Horizontal/None). The drag's locked axis carries the direction sign.
  *
-<<<<<<< HEAD
- * Front-camera coordinates are mirrored on X (the user's right hand appears on
- * the left of the camera image). Mirroring is centralised in [dispatchPointStroke].
-=======
- * Tap / LongPress positions arrive in screen pixels (the foreground service's
- * PointerController already mirrors the camera image and maps to the screen).
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
+ * Tap / LongPress positions and [GestureBus.cursor] arrive in screen pixels (the
+ * foreground service's PointerController already mirrors the camera image and
+ * maps to the screen). Drag deltas are still normalized, unmirrored image units.
  */
 class GestureAccessibilityService : AccessibilityService() {
 
@@ -100,11 +88,10 @@ class GestureAccessibilityService : AccessibilityService() {
     private fun handle(event: GestureEvent) {
         Log.i(TAG, "executing $event")
         when (event) {
-<<<<<<< HEAD
             is GestureEvent.Tap ->
-                executeDiscrete(Settings.tapAction.value, event.xNorm, event.yNorm)
+                executeDiscrete(Settings.tapAction.value, event.x, event.y)
             is GestureEvent.LongPress ->
-                executeDiscrete(Settings.longPressAction.value, event.xNorm, event.yNorm)
+                executeDiscrete(Settings.longPressAction.value, event.x, event.y)
             GestureEvent.SecondaryTap -> {
                 val (x, y) = currentCursor()
                 executeDiscrete(Settings.secondaryTapAction.value, x, y)
@@ -127,19 +114,20 @@ class GestureAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Resolve a meaningful x/y for a discrete event that doesn't carry coords. */
+    /** Screen position (pixels) for a discrete event that doesn't carry coords. */
     private fun currentCursor(): Pair<Float, Float> {
-        val c = GestureBus.cursor.value
-        return (c?.xNorm ?: 0.5f) to (c?.yNorm ?: 0.5f)
+        GestureBus.cursor.value?.let { return it.x to it.y }
+        val (w, h) = screenSize()
+        return w / 2f to h / 2f
     }
 
     // ---- Discrete action dispatcher ----
 
-    private fun executeDiscrete(action: GestureAction, xNorm: Float, yNorm: Float) {
+    private fun executeDiscrete(action: GestureAction, x: Float, y: Float) {
         when (action) {
             GestureAction.NONE -> Unit
-            GestureAction.TAP -> dispatchPointStroke(xNorm, yNorm, TAP_DURATION_MS)
-            GestureAction.LONG_PRESS -> dispatchPointStroke(xNorm, yNorm, LONG_PRESS_DURATION_MS)
+            GestureAction.TAP -> dispatchPointStroke(x, y, TAP_DURATION_MS)
+            GestureAction.LONG_PRESS -> dispatchPointStroke(x, y, LONG_PRESS_DURATION_MS)
             GestureAction.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
             GestureAction.HOME -> performGlobalAction(GLOBAL_ACTION_HOME)
             GestureAction.RECENTS -> performGlobalAction(GLOBAL_ACTION_RECENTS)
@@ -182,18 +170,7 @@ class GestureAccessibilityService : AccessibilityService() {
 
     // ---- Single-stroke gesture primitives ----
 
-    private fun dispatchPointStroke(xNorm: Float, yNorm: Float, durationMs: Long) {
-=======
-            is GestureEvent.Tap -> dispatchPointStroke(event.x, event.y, TAP_DURATION_MS)
-            is GestureEvent.LongPress -> dispatchPointStroke(event.x, event.y, LONG_PRESS_DURATION_MS)
-            is GestureEvent.ScrollStart -> startContinuousScroll(event.direction)
-            GestureEvent.ScrollStop -> stopContinuousScroll()
-            GestureEvent.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
-        }
-    }
-
     private fun dispatchPointStroke(rawX: Float, rawY: Float, durationMs: Long) {
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         val (w, h) = screenSize()
         val x = rawX.coerceIn(0f, w - 1f)
         val y = rawY.coerceIn(0f, h - 1f)

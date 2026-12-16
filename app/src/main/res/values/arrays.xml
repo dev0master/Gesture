@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="settings_pointer_entries">
-        <item>@string/settings_pointer_anchored</item>
-        <item>@string/settings_pointer_free</item>
-    </string-array>
-    <string-array name="settings_pointer_values">
-        <item>anchored</item>
-        <item>free</item>
-    </string-array>
-
     <!-- Discrete actions: labels shown in dropdown -->
     <string-array name="discrete_action_entries">
         <item>@string/action_none</item>

@@ -3,26 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        android:title="@string/settings_section_pointer">
-
-        <ListPreference
-            android:key="pointer_mode"
-            android:title="@string/settings_pointer_mode"
-            android:summary="@string/settings_pointer_mode_summary"
-            android:entries="@array/settings_pointer_entries"
-            android:entryValues="@array/settings_pointer_values"
-            android:defaultValue="anchored" />
-
-        <SeekBarPreference
-            android:key="free_smoothing_ui"
-            android:title="@string/settings_smoothing"
-            android:summary="@string/settings_smoothing_summary"
-            android:defaultValue="7"
-            app:showSeekBarValue="true" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
         android:title="@string/settings_section_drag">
 
         <SeekBarPreference

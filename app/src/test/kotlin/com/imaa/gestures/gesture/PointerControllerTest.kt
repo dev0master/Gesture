@@ -190,6 +190,41 @@ class PointerControllerTest {
     }
 
     @Test
+    fun pinchDragReportsTravelAndKeepsPointerLocked() {
+        val rig = Rig()
+        var before = 0f to 0f
+        repeat(20) { before = rig.frame(hand(0.5f, 0.6f, 0.25f))!! }
+        for (i in 1..8) rig.frame(hand(0.5f, 0.6f, 0.25f, i / 8f))
+        // Pinched hand moves up by 20% of the frame, then opens.
+        for (i in 1..5) {
+            val p = rig.frame(hand(0.5f, 0.6f - 0.04f * i, 0.25f, 1f))!!
+            assertEquals(before.first, p.first, 0.5f)
+            assertEquals(before.second, p.second, 0.5f)
+        }
+        for (i in 7 downTo 0) rig.frame(hand(0.5f, 0.4f, 0.25f, i / 8f))
+
+        val start = rig.events.filterIsInstance<GestureEvent.DragStart>().single()
+        assertEquals(PinchKind.PRIMARY, start.kind)
+        assertEquals(Axis.VERTICAL, start.axis)
+        val travel = rig.events.filterIsInstance<GestureEvent.DragDelta>().last().totalNorm
+        assertEquals(-0.2f, travel, 0.02f)
+        assertEquals(1, rig.events.count { it is GestureEvent.DragEnd })
+        assertEquals("a drag must not also tap", 0, rig.events.count { it is GestureEvent.Tap })
+    }
+
+    @Test
+    fun fingerFlickFiresWhileKnuckleIsStill() {
+        val rig = Rig()
+        // Index tip at bend k (0 = bent, 1 = straight); every other landmark is still.
+        fun bent(k: Float) = hand(0.5f, 0.6f, 0.4f).toMutableList().also {
+            it[8] = NormalizedLandmark.create(it[8].x(), it[8].y() + (1f - k) * 0.17f, 0f)
+        }
+        repeat(10) { rig.frame(bent(0f)) }
+        for (k in listOf(0.5f, 1f, 1f)) rig.frame(bent(k))
+        assertEquals(listOf(GestureEvent.Flick(FlickDirection.UP)), rig.events)
+    }
+
+    @Test
     fun screenRotationKeepsRelativePosition() {
         val p = PointerController(1080, 2400)
         p.setScreenSize(2400, 1080)

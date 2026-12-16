@@ -17,13 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object Settings {
 
-    enum class PointerMode { ANCHORED, FREE }
-
     // ---- Defaults & ranges ----
-    const val DEFAULT_POINTER_MODE = "anchored"
-    const val DEFAULT_FREE_SMOOTHING_BETA = 0.007f
-    const val MIN_FREE_SMOOTHING_BETA = 0.001f
-    const val MAX_FREE_SMOOTHING_BETA = 0.05f
     const val DEFAULT_DRAG_ACTIVATION_NORM = 0.06f
     const val MIN_DRAG_ACTIVATION_NORM = 0.04f
     const val MAX_DRAG_ACTIVATION_NORM = 0.12f
@@ -41,12 +35,6 @@ object Settings {
     val DEFAULT_ACTION_TWO_FINGER_HORIZONTAL = ContinuousAction.SWIPE_HORIZONTAL
 
     // ---- Backing flows ----
-    private val _pointerMode = MutableStateFlow(PointerMode.ANCHORED)
-    val pointerMode: StateFlow<PointerMode> = _pointerMode.asStateFlow()
-
-    private val _freeSmoothingBeta = MutableStateFlow(DEFAULT_FREE_SMOOTHING_BETA)
-    val freeSmoothingBeta: StateFlow<Float> = _freeSmoothingBeta.asStateFlow()
-
     private val _dragActivationNorm = MutableStateFlow(DEFAULT_DRAG_ACTIVATION_NORM)
     val dragActivationNorm: StateFlow<Float> = _dragActivationNorm.asStateFlow()
 
@@ -87,8 +75,6 @@ object Settings {
         if (initialized) return
         initialized = true
         val prefs = prefs(context)
-        _pointerMode.value = readPointerMode(prefs)
-        _freeSmoothingBeta.value = readSmoothing(prefs)
         _dragActivationNorm.value = readDragActivation(prefs)
         _showHandLandmarks.value = readShowLandmarks(prefs)
         _tapAction.value = readDiscrete(prefs, KEY_ACTION_TAP, DEFAULT_ACTION_TAP)
@@ -104,16 +90,6 @@ object Settings {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
 
-    fun setPointerMode(context: Context, mode: PointerMode) {
-        prefs(context).edit { putString(KEY_POINTER_MODE, mode.toPrefValue()) }
-    }
-
-    fun setFreeSmoothingBeta(context: Context, beta: Float) {
-        prefs(context).edit {
-            putFloat(KEY_FREE_SMOOTHING, beta.coerceIn(MIN_FREE_SMOOTHING_BETA, MAX_FREE_SMOOTHING_BETA))
-        }
-    }
-
     fun setDragActivationNorm(context: Context, value: Float) {
         prefs(context).edit {
             putFloat(KEY_DRAG_ACTIVATION, value.coerceIn(MIN_DRAG_ACTIVATION_NORM, MAX_DRAG_ACTIVATION_NORM))
@@ -126,8 +102,6 @@ object Settings {
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
         when (key) {
-            KEY_POINTER_MODE -> _pointerMode.value = readPointerMode(p)
-            KEY_FREE_SMOOTHING -> _freeSmoothingBeta.value = readSmoothing(p)
             KEY_DRAG_ACTIVATION -> _dragActivationNorm.value = readDragActivation(p)
             KEY_SHOW_HAND_LANDMARKS -> _showHandLandmarks.value = readShowLandmarks(p)
             KEY_ACTION_TAP -> _tapAction.value = readDiscrete(p, KEY_ACTION_TAP, DEFAULT_ACTION_TAP)
@@ -141,16 +115,6 @@ object Settings {
             KEY_ACTION_TWO_FINGER_HORIZONTAL -> _twoFingerHorizontalAction.value = readContinuous(p, KEY_ACTION_TWO_FINGER_HORIZONTAL, DEFAULT_ACTION_TWO_FINGER_HORIZONTAL)
         }
     }
-
-    private fun readPointerMode(p: SharedPreferences): PointerMode =
-        when (p.getString(KEY_POINTER_MODE, DEFAULT_POINTER_MODE)) {
-            "free" -> PointerMode.FREE
-            else -> PointerMode.ANCHORED
-        }
-
-    private fun readSmoothing(p: SharedPreferences): Float =
-        p.getFloat(KEY_FREE_SMOOTHING, DEFAULT_FREE_SMOOTHING_BETA)
-            .coerceIn(MIN_FREE_SMOOTHING_BETA, MAX_FREE_SMOOTHING_BETA)
 
     private fun readDragActivation(p: SharedPreferences): Float =
         p.getFloat(KEY_DRAG_ACTIVATION, DEFAULT_DRAG_ACTIVATION_NORM)
@@ -171,17 +135,10 @@ object Settings {
         default: ContinuousAction,
     ): ContinuousAction = ContinuousAction.fromId(p.getString(key, default.id))
 
-    private fun PointerMode.toPrefValue(): String = when (this) {
-        PointerMode.FREE -> "free"
-        PointerMode.ANCHORED -> "anchored"
-    }
-
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
     const val PREF_NAME = "imaa_settings"
-    const val KEY_POINTER_MODE = "pointer_mode"
-    const val KEY_FREE_SMOOTHING = "free_smoothing_beta"
     const val KEY_DRAG_ACTIVATION = "drag_activation_norm"
     const val KEY_SHOW_HAND_LANDMARKS = "show_hand_landmarks"
 

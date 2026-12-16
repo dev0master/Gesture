@@ -2,7 +2,6 @@ package com.imaa.gestures.gesture
 
 import android.os.SystemClock
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -24,18 +23,15 @@ import kotlin.math.sqrt
  * AND lower than the other kind's ratio by at least PINCH_MARGIN. Once one kind
  * leaves Idle, the other is locked out until it returns to Idle.
  *
- * Pointer mode:
- *   ANCHORED — cursor only visible during a press / drag (existing behaviour);
- *              the press anchor is rewound to the most recent open-hand frame
- *              so the click target sticks where the user was aiming.
- *   FREE     — cursor follows the index fingertip continuously, smoothed by a
- *              One-Euro filter. Visible whenever 21 landmarks are present.
+ * This class only recognizes gestures. The on-screen cursor is computed by
+ * [PointerController]; the foreground service combines the two.
  */
 class GestureDetector(
     /**
-     * Landmark whose stillness gates a tap. 8 (index tip) is the original
-     * behavior; the service uses 5 (index knuckle), which stays still while
-     * the fingers pinch.
+     * Landmark whose stillness gates a tap and whose travel drives drags.
+     * 8 (index tip) is the original behavior; the service uses 5 (index
+     * knuckle), which stays still while the fingers pinch. Flicks always use
+     * the index tip, since a finger flick barely moves the knuckle.
      */
     private val pointerLandmark: Int = 8,
     /**
@@ -46,24 +42,13 @@ class GestureDetector(
 ) {
 
     // ---- Tunables, mutable so settings can push live updates ----
-    @Volatile var pointerMode: PointerMode = PointerMode.ANCHORED
-        set(value) {
-            if (field != value) {
-                field = value
-                resetFreeFilters()
-            }
-        }
     @Volatile var dragActivationNorm: Float = DEFAULT_DRAG_ACTIVATION_NORM
-    fun setFreeSmoothingBeta(beta: Float) {
-        xFilter.beta = beta
-        yFilter.beta = beta
-    }
 
     // ---- Per-kind state ----
     private val primary = KindState(PinchKind.PRIMARY)
     private val secondary = KindState(PinchKind.SECONDARY)
 
-    // Cursor anchor: rolling buffer of recent fingertip samples.
+    // Cursor anchor: rolling buffer of recent [pointerLandmark] samples.
     private val tipBuffer = ArrayDeque<TipSample>()
 
     // ---- Flick state ----
@@ -75,25 +60,19 @@ class GestureDetector(
     private var backHeldSinceMs: Long? = null
     private var lastBackAtMs: Long = 0L
 
-<<<<<<< HEAD
-    // ---- Free-mode smoothing ----
-    private val xFilter = OneEuroFilter()
-    private val yFilter = OneEuroFilter()
-    private var lastHandSeenAtMs: Long = 0L
-
     // Single-event-per-frame queue. The detector emits at most one event per
     // process() call to keep downstream consumers (the SharedFlow with capacity
     // 4) from overflowing during fast drags.
     private var pendingEvent: GestureEvent? = null
 
-    fun process(landmarks: List<NormalizedLandmark>): Result {
-        val now = SystemClock.uptimeMillis()
-
+    fun process(
+        landmarks: List<NormalizedLandmark>,
+        now: Long = SystemClock.uptimeMillis(),
+    ): Result {
         if (landmarks.size < 21) {
             // Hand is gone. Force-release any active drags so downstream stops
             // continuous loops, and clear transient buffers.
             val event = forceReleaseAll(now)
-            if (now - lastHandSeenAtMs > FREE_FILTER_RESET_MS) resetFreeFilters()
             tipBuffer.clear()
             flickHistory.clear()
             backHeldSinceMs = null
@@ -102,43 +81,17 @@ class GestureDetector(
             if (flickState == FlickState.Armed) flickState = FlickState.Idle
             return Result(cursor = null, handVisible = false, event = event)
         }
-        lastHandSeenAtMs = now
 
-=======
-    fun process(
-        landmarks: List<NormalizedLandmark>,
-        now: Long = SystemClock.uptimeMillis(),
-    ): Result {
-        if (landmarks.size < 21) {
-            var event: GestureEvent? = null
-            if (rockerState != RockerState.Inactive &&
-                now - rockerLastPoseSeenMs > ROCKER_TIMEOUT_MS
-            ) {
-                val wasScrolling = rockerState == RockerState.ScrollUp ||
-                    rockerState == RockerState.ScrollDown
-                rockerState = RockerState.Inactive
-                if (wasScrolling) event = GestureEvent.ScrollStop
-            }
-            resetTransientState()
-            return Result(cursor = null, event = event)
-        }
-
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         val wrist = landmarks[0]
         val middleMcp = landmarks[9]
         val handSize = distance(wrist, middleMcp).coerceAtLeast(0.001f)
 
         val thumbTip = landmarks[4]
-<<<<<<< HEAD
         val indexTip = landmarks[8]
         val middleTip = landmarks[12]
-        val fingerX = indexTip.x()
-        val fingerY = indexTip.y()
-=======
         val fingerX = landmarks[pointerLandmark].x()
         val fingerY = landmarks[pointerLandmark].y()
         val stabilityThreshold = stabilityRelative?.let { it * handSize } ?: STABILITY_THRESHOLD
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
         val primaryRatio = distance(thumbTip, indexTip) / handSize
         val secondaryRatio = distance(thumbTip, middleTip) / handSize
@@ -162,75 +115,9 @@ class GestureDetector(
         val secondaryActive = secondaryRatio < PINCH_RATIO_THRESHOLD &&
             (primaryRatio - secondaryRatio) > PINCH_MARGIN
 
-<<<<<<< HEAD
         // Lock-once-engaged: only one kind can hold non-Idle phase at a time.
         val primaryLocksOut = primary.phase != PressPhase.Idle
         val secondaryLocksOut = secondary.phase != PressPhase.Idle
-=======
-        // ---------- Press state machine (Tap / LongPress) ----------
-        when (pressState) {
-            PressPhase.Idle -> {
-                // Freeze the visible cursor as soon as the fingers start
-                // closing — even before the pinch threshold is hit — so the
-                // dot doesn't drift while the user is trying to click.
-                if (handIsClosing) {
-                    cursorX = anchorX
-                    cursorY = anchorY
-                }
-                // Four gates against accidental clicks:
-                //   1. pinch confirmed (ratio < threshold)
-                //   2. hand has been still for STABILITY_WINDOW_MS (no clicks while moving)
-                //   3. index finger isn't fully curled (rejects fist-like poses)
-                //   4. rearm cooldown after the previous press
-                if (isPinching &&
-                    isCursorStable(now, stabilityThreshold) &&
-                    isIndexNotCurled(landmarks, wrist) &&
-                    now - lastPressEndedAtMs > REARM_COOLDOWN_MS
-                ) {
-                    pressState = PressPhase.Pressing
-                    pressStartedAtMs = now
-                    pressedX = anchorX
-                    pressedY = anchorY
-                    cursorIsPressed = true
-                    cursorX = pressedX
-                    cursorY = pressedY
-                }
-            }
-            PressPhase.Pressing -> {
-                cursorIsPressed = true
-                cursorX = pressedX
-                cursorY = pressedY
-                val held = now - pressStartedAtMs
-                if (!isPinching) {
-                    // Suppress flicker-pinches: only register Tap if the
-                    // pinch was held at least MIN_TAP_HOLD_MS.
-                    if (held >= MIN_TAP_HOLD_MS) {
-                        event = GestureEvent.Tap(pressedX, pressedY)
-                    }
-                    pressState = PressPhase.Idle
-                    lastPressEndedAtMs = now
-                    cursorIsPressed = false
-                    cursorX = fingerX
-                    cursorY = fingerY
-                } else if (held >= LONG_PRESS_THRESHOLD_MS) {
-                    event = GestureEvent.LongPress(pressedX, pressedY)
-                    pressState = PressPhase.Consumed
-                }
-            }
-            PressPhase.Consumed -> {
-                cursorIsPressed = isPinching
-                cursorX = pressedX
-                cursorY = pressedY
-                if (!isPinching) {
-                    pressState = PressPhase.Idle
-                    lastPressEndedAtMs = now
-                    cursorIsPressed = false
-                    cursorX = fingerX
-                    cursorY = fingerY
-                }
-            }
-        }
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
 
         pendingEvent = null
 
@@ -245,6 +132,7 @@ class GestureDetector(
             anchorY = anchorY,
             landmarks = landmarks,
             wrist = wrist,
+            stabilityThreshold = stabilityThreshold,
             allowLongPress = true,
         )
 
@@ -259,12 +147,13 @@ class GestureDetector(
             anchorY = anchorY,
             landmarks = landmarks,
             wrist = wrist,
+            stabilityThreshold = stabilityThreshold,
             allowLongPress = false,
         )
 
         // ---- Flick + Back detection (only when no pinch is active) ----
         if (primary.phase == PressPhase.Idle && secondary.phase == PressPhase.Idle) {
-            updateFlick(landmarks, fingerX, fingerY, now)
+            updateFlick(landmarks, indexTip.x(), indexTip.y(), now)
             // Back runs only if Flick didn't already fire this frame.
             if (pendingEvent == null) updateBack(landmarks, now)
         } else {
@@ -274,17 +163,17 @@ class GestureDetector(
             backHeldSinceMs = null
         }
 
-        // ---- Cursor for this frame ----
-        val cursor = buildCursor(
-            primaryPressed = primaryPressed,
-            secondaryPressed = secondaryPressed,
-            fingerX = fingerX,
-            fingerY = fingerY,
-            anchorX = anchorX,
-            anchorY = anchorY,
-            primaryRatio = primaryRatio,
-            secondaryRatio = secondaryRatio,
-            now = now,
+        // Position is the press anchor (or the live landmark) in image
+        // coordinates; the service replaces it with the PointerController's.
+        val active = when {
+            primary.phase != PressPhase.Idle -> primary
+            secondary.phase != PressPhase.Idle -> secondary
+            else -> null
+        }
+        val cursor = CursorState(
+            x = active?.anchorX ?: fingerX,
+            y = active?.anchorY ?: fingerY,
+            isPressed = primaryPressed || secondaryPressed,
         )
 
         return Result(cursor = cursor, handVisible = true, event = pendingEvent)
@@ -304,11 +193,10 @@ class GestureDetector(
      * implements the user-confirmed "real downward motion for two-finger flick"
      * — the same upward motion with a victory pose will NOT fire.
      */
-<<<<<<< HEAD
     private fun updateFlick(
         landmarks: List<NormalizedLandmark>,
-        fingerX: Float,
-        fingerY: Float,
+        tipX: Float,
+        tipY: Float,
         now: Long,
     ) {
         // Cooldown blocks any new fire until elapsed.
@@ -331,7 +219,7 @@ class GestureDetector(
             flickHistory.clear()
         }
 
-        flickHistory.addLast(FlickSample(now, fingerX, fingerY))
+        flickHistory.addLast(FlickSample(now, tipX, tipY))
         while (flickHistory.isNotEmpty() && now - flickHistory.first().timeMs > FLICK_WINDOW_MS) {
             flickHistory.removeFirst()
         }
@@ -388,12 +276,13 @@ class GestureDetector(
         anchorY: Float,
         landmarks: List<NormalizedLandmark>,
         wrist: NormalizedLandmark,
+        stabilityThreshold: Float,
         allowLongPress: Boolean,
     ): Boolean {
         return when (state.phase) {
             PressPhase.Idle -> {
                 if (isPinching &&
-                    isCursorStable(now) &&
+                    isCursorStable(now, stabilityThreshold) &&
                     isIndexNotCurled(landmarks, wrist) &&
                     now - state.lastEndedAtMs > REARM_COOLDOWN_MS
                 ) {
@@ -528,70 +417,8 @@ class GestureDetector(
         return event
     }
 
-    private fun buildCursor(
-        primaryPressed: Boolean,
-        secondaryPressed: Boolean,
-        fingerX: Float,
-        fingerY: Float,
-        anchorX: Float,
-        anchorY: Float,
-        primaryRatio: Float,
-        secondaryRatio: Float,
-        now: Long,
-    ): CursorState {
-        val anyPressed = primaryPressed || secondaryPressed
-        val handIsClosing = primaryRatio < PINCH_OPEN_RATIO || secondaryRatio < PINCH_OPEN_RATIO
-
-        // Locked anchor while pressing or dragging.
-        val activeKind = when {
-            primary.phase != PressPhase.Idle -> primary
-            secondary.phase != PressPhase.Idle -> secondary
-            else -> null
-        }
-
-        return when (pointerMode) {
-            PointerMode.ANCHORED -> {
-                val visible = anyPressed || handIsClosing
-                val (cx, cy) = if (activeKind != null) {
-                    activeKind.anchorX to activeKind.anchorY
-                } else if (handIsClosing) {
-                    anchorX to anchorY
-                } else {
-                    fingerX to fingerY
-                }
-                CursorState(
-                    xNorm = cx,
-                    yNorm = cy,
-                    isPressed = anyPressed,
-                    isVisible = visible,
-                )
-            }
-            PointerMode.FREE -> {
-                val (rawX, rawY) = if (activeKind != null) {
-                    activeKind.anchorX to activeKind.anchorY
-                } else {
-                    xFilter.filter(fingerX, now) to yFilter.filter(fingerY, now)
-                }
-                CursorState(
-                    xNorm = rawX,
-                    yNorm = rawY,
-                    isPressed = anyPressed,
-                    isVisible = true,
-                )
-            }
-        }
-    }
-
-    private fun resetFreeFilters() {
-        xFilter.reset()
-        yFilter.reset()
-    }
-
     /** Stayed within a small box for STABILITY_WINDOW_MS — rejects pinches mid-motion. */
-    private fun isCursorStable(now: Long): Boolean {
-=======
     private fun isCursorStable(now: Long, threshold: Float): Boolean {
->>>>>>> 28ff98eb578e1f8265cf7e216d1eefee55eb90c6
         var count = 0
         var minX = Float.POSITIVE_INFINITY
         var maxX = Float.NEGATIVE_INFINITY
@@ -689,8 +516,6 @@ class GestureDetector(
 
     // ---- Types ----
 
-    enum class PointerMode { ANCHORED, FREE }
-
     private enum class PressPhase { Idle, Pressing, Dragging, Consumed }
 
     private enum class FlickState { Idle, Armed, Cooldown }
@@ -719,55 +544,6 @@ class GestureDetector(
         val handVisible: Boolean,
         val event: GestureEvent?,
     )
-
-    /**
-     * One-Euro filter — adaptive low-pass that responds quickly to fast motion
-     * but smooths heavily when the input is near-stationary. Used only in
-     * Free pointer mode to suppress MediaPipe's ±0.5–1% normalized jitter.
-     *
-     * Defaults at 12 fps: minCutoff=1.0, beta=0.007, dCutoff=1.0.
-     */
-    private class OneEuroFilter(
-        var minCutoff: Float = 1.0f,
-        var beta: Float = 0.007f,
-        var dCutoff: Float = 1.0f,
-    ) {
-        private var xPrev = 0f
-        private var dxPrev = 0f
-        private var tPrev = 0L
-        private var inited = false
-
-        fun reset() {
-            inited = false
-        }
-
-        fun filter(x: Float, tMs: Long): Float {
-            if (!inited) {
-                xPrev = x
-                dxPrev = 0f
-                tPrev = tMs
-                inited = true
-                return x
-            }
-            val dt = ((tMs - tPrev).coerceAtLeast(1L)) / 1000f
-            val dx = (x - xPrev) / dt
-            val edx = lowpass(dx, dxPrev, alpha(dt, dCutoff))
-            val cutoff = minCutoff + beta * abs(edx)
-            val ex = lowpass(x, xPrev, alpha(dt, cutoff))
-            xPrev = ex
-            dxPrev = edx
-            tPrev = tMs
-            return ex
-        }
-
-        private fun alpha(dt: Float, cutoff: Float): Float {
-            val tau = 1f / (2f * PI.toFloat() * cutoff)
-            return 1f / (1f + tau / dt)
-        }
-
-        private fun lowpass(x: Float, xPrev: Float, a: Float): Float =
-            a * x + (1f - a) * xPrev
-    }
 
     companion object {
         // Pinch is "confirmed" below this ratio.
@@ -801,10 +577,6 @@ class GestureDetector(
 
         // Emit a DragDelta every this much accumulated movement on the locked axis.
         private const val DRAG_QUANTUM_NORM = 0.01f
-
-        // After the hand has been gone for this long, the One-Euro filter is
-        // reset so the cursor doesn't teleport when the hand reappears.
-        private const val FREE_FILTER_RESET_MS = 500L
 
         // Pose-detection ratios (re-introduced for Flick gestures).
         private const val EXTEND_RATIO = 1.4f
