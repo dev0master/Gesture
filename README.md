@@ -85,8 +85,21 @@
 - **على الأندرويد:** ضغطة مطوّلة، مثل إظهار قائمة الخيارات أو تحديد نص.
 - **على الويندوز:** نقرة **يمين** بالماوس.
 
-### 4. ✌️ ثم ☝️ أو ✊ التمرير المستمر
-التمرير يعمل كأنه «مقبض» بثلاثة أوضاع. تظهر على **يسار الشاشة ثلاث دوائر** تريك الوضع الحالي.
+### 4. 📜 التمرير
+التمرير **يختلف بين النظامين**.
+
+#### على الأندرويد: حركة سريعة بالإصبع
+| ماذا تفعل بيدك | ما يحدث |
+|---|---|
+| **☝️ السبابة وحدها مرفوعة**، ثم حركة **سريعة إلى الأعلى** | سحبة للأعلى: ترى ما في أسفل الصفحة |
+| **✌️ السبابة والوسطى مرفوعتان**، ثم حركة **سريعة إلى الأسفل** | سحبة للأسفل: تعود إلى أعلى الصفحة |
+
+كل حركة تمرّر مرة واحدة. انتظر أكثر من نصف ثانية بقليل قبل أن تكررها.
+
+> حرّك المؤشر بهدوء: رفع يدك بسرعة كبيرة والسبابة ممدودة يُحسب تمريراً.
+
+#### على الويندوز: «مقبض» بثلاثة أوضاع
+تظهر على **يسار الشاشة ثلاث دوائر** تريك الوضع الحالي.
 
 | الخطوة | ماذا تفعل بيدك | ما يحدث | الدائرة المضيئة |
 |---|---|---|---|
@@ -98,12 +111,30 @@
 
 > لاحظ أن ☝️ و✊ **لا يفعلان شيئاً** إلا بعد أن تبدأ بـ ✌️، حتى لا يبدأ التمرير صدفة.
 
-### 5. 🤙 الرجوع
+### 5. 👌↔️ القرص مع السحب (الأندرويد فقط)
+ثبّت يدك واقرص، ثم **حرّك يدك مباشرة وأصابعك مغلقة**. يستمر المفعول حتى تفتح أصابعك.
+
+| القرصة | اتجاه السحب | ما يحدث |
+|---|---|---|
+| الإبهام مع **السبابة** | أعلى أو أسفل | رفع الصوت أو خفضه |
+| الإبهام مع **السبابة** | يمين أو يسار | تقديم الفيديو أو الصوت أو إرجاعه |
+| الإبهام مع **الوسطى** | يمين أو يسار | سحب أفقي متكرر، مثل التنقل بين الصور |
+
+ابدأ السحب خلال نصف ثانية من القرص، وإلا حُسبت القرصة ضغطة مطوّلة (مع السبابة).
+
+### 6. 🤙 الرجوع
 ارفع **الخنصر وحده** واضمم السبابة والوسطى والبنصر (الإبهام لا يهم)، و**أبقِ يدك هكذا ثانية كاملة**.
 - **على الأندرويد:** زر الرجوع.
 - **على الويندوز:** زر «رجوع» (Back)، ويعمل في المتصفح ومستكشف الملفات والإعدادات.
 
 بعد الرجوع انتظر ثانية ونصفاً قبل أن تكرره.
+
+### ⚙️ تخصيص الإيماءات (الأندرويد فقط)
+اضغط **«الإعدادات»** في شاشة التطبيق. هناك تستطيع:
+- **تغيير ما تفعله كل إيماءة**: مثل الشاشة الرئيسية، أو التطبيقات الأخيرة، أو لقطة الشاشة، أو قفل الشاشة، أو التحكم بالموسيقى. ومنها **النقرة الثانوية** (قرصة سريعة بالإبهام والوسطى)، وهي لا تفعل شيئاً حتى تختار لها فعلاً.
+- **ضبط عتبة بدء السحب**: ارفعها إذا كان السحب يبدأ وأنت تريد النقر فقط.
+- **إظهار شبكة اليد أو إخفاؤها**: نافذة صغيرة أسفل الشاشة ترسم يدك كما يراها التطبيق.
+- **إعادة كل شيء إلى القيم الافتراضية**.
 
 ### ملخص سريع
 
@@ -112,8 +143,13 @@
 | ☝️ حرّك يدك والسبابة ممدودة | تحريك المؤشر | تحريك الماوس |
 | 👌 قرصة سريعة | نقرة | نقرة يسار |
 | 👌 قرصة ½ ثانية | ضغطة مطوّلة | نقرة يمين |
-| ✌️ ثم ☝️ | تمرير للأسفل | تمرير للأسفل |
-| ✌️ ثم ✊ | تمرير للأعلى | تمرير للأعلى |
+| ☝️ حركة سريعة للأعلى | تمرير نحو أسفل الصفحة | — |
+| ✌️ حركة سريعة للأسفل | تمرير نحو أعلى الصفحة | — |
+| ✌️ ثم ☝️ | — | تمرير مستمر نحو أسفل الصفحة |
+| ✌️ ثم ✊ | — | تمرير مستمر نحو أعلى الصفحة |
+| 👌 قرصة مع سحب عمودي | الصوت | — |
+| 👌 قرصة مع سحب أفقي | تقديم وإرجاع | — |
+| الإبهام والوسطى مع سحب أفقي | سحب أفقي متكرر | — |
 | 🤙 الخنصر ثانية | رجوع | رجوع |
 
 ### إذا لم يعمل كما تتوقع
@@ -121,6 +157,7 @@
 - **المؤشر بطيء أو سريع جداً:** غيّر شريط «سرعة المؤشر».
 - **المؤشر وصل إلى حافة الشاشة ويدك في طرف الكاميرا:** أخفِ يدك وأعدها إلى المنتصف ثم تابع.
 - **النقرة لا تحدث:** ثبّت يدك ربع ثانية قبل القرص، وتأكد أن السبابة ممدودة وليست مثنية بالكامل.
+- **الصفحة تتحرك وأنت تحرّك المؤشر (أندرويد):** ارفع يدك ببطء أكثر، أو اختر «لا شيء» لإيماءة «تقليبة للأعلى» من الإعدادات.
 - **نقرات غير مقصودة:** أبعد يدك عن الكاميرا حين لا تستخدمها، أو أوقف البرنامج (`Ctrl+Alt+G` على الويندوز).
 - **على الويندوز لا تفتح الكاميرا:** أغلق البرامج الأخرى التي تستخدمها (مثل Zoom أو Teams)، أو جرّب رقم كاميرا آخر.
 - **على الأندرويد لا تحدث النقرات:** تأكد أن **خدمة إمكانية الوصول** ما زالت مفعّلة، فبعض الهواتف توقفها بعد التحديث أو لتوفير البطارية.
@@ -140,13 +177,18 @@
 | ☝️ Point and move your hand | moves the cursor dot (like a touchpad) | moves the mouse pointer (like a touchpad) |
 | 👌 Quick pinch (thumb + index) | tap | left click |
 | 👌 Pinch held ~0.5 s | long press | right click |
-| ✌️ then ☝️ | continuous scroll down the page | wheel scroll down |
-| ✌️ then ✊ | continuous scroll up the page | wheel scroll up |
+| ☝️ Quick flick up | swipe up (further down the page) | — |
+| ✌️ Quick flick down | swipe down (back up the page) | — |
+| ✌️ then ☝️ | — | continuous wheel scroll down |
+| ✌️ then ✊ | — | continuous wheel scroll up |
+| 👌 Pinch and drag up/down | volume | — |
+| 👌 Pinch and drag left/right | media seek | — |
+| Thumb + middle pinch, drag left/right | repeated horizontal swipe | — |
 | 🤙 Pinky only, held 1 s | Back | Back key |
 
-Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. ☝️ and ✊ only scroll after you enter scroll mode with ✌️. Three circles on the left edge show the current scroll state. On both platforms the pointer works like a touchpad: it follows the index knuckle (so pinching doesn't move it), the same hand motion covers the same screen distance near or far from the camera, and hiding your hand lets you reposition it like lifting a mouse. A *Pointer speed* slider sets the gain. `Ctrl+Alt+G` starts or stops tracking from anywhere.
+Hold your hand still for a moment before pinching. The cursor freezes as your fingers close, so the click lands where you were pointing. On Android, every gesture can be remapped in the app's *Settings* (Home, Recents, screenshot, media keys and more); raising your pointing hand very fast counts as a flick, so move the cursor calmly. On Windows, ☝️ and ✊ only scroll after you enter scroll mode with ✌️, and three circles on the left edge show the current scroll state. On both platforms the pointer works like a touchpad: it follows the index knuckle (so pinching doesn't move it), the same hand motion covers the same screen distance near or far from the camera, and hiding your hand lets you reposition it like lifting a mouse. A *Pointer speed* slider sets the gain. `Ctrl+Alt+G` starts or stops tracking from anywhere.
 
 ### For developers
 - **Android app:** `app/` (Kotlin, CameraX, MediaPipe Hand Landmarker). Build with `./gradlew assembleRelease`; signing reads `keystore.properties` (not in git).
-- **Windows app:** `desktop/` (Python port of the same gesture detector). See [desktop/README.md](desktop/README.md).
+- **Windows app:** `desktop/` (Python; shares the pointer model, with its own gesture set). See [desktop/README.md](desktop/README.md).
 - **Releases:** pushing a tag such as `v0.1.1` runs [.github/workflows/release.yml](.github/workflows/release.yml), which builds the APKs and the exe and publishes a GitHub Release.

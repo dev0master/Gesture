@@ -252,10 +252,11 @@ class GestureAccessibilityService : AccessibilityService() {
     private fun onDragEnd(event: GestureEvent.DragEnd) {
         val key = DragKey(event.kind, event.axis)
         dragAccum.remove(key)
-        // Stop any continuous loops associated with this drag — even if the
-        // setting changed mid-drag, both loops belong to a single physical drag.
-        if (event.axis == Axis.VERTICAL) stopContinuousScroll()
-        if (event.axis == Axis.HORIZONTAL) stopContinuousSwipe()
+        // Always stop both loops: any continuous action can be assigned to any
+        // axis (e.g. Scroll on a horizontal drag), and the setting may have
+        // changed mid-drag. Only one drag is active at a time.
+        stopContinuousScroll()
+        stopContinuousSwipe()
     }
 
     // ---- Volume (continuous step) ----

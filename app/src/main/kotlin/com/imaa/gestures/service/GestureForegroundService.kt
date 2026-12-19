@@ -173,6 +173,10 @@ class GestureForegroundService : LifecycleService() {
         handLandmarker?.close()
         handLandmarker = null
 
+        // Stopped mid-drag: no more frames will arrive to end it, so release it
+        // here or the accessibility service would keep scrolling forever.
+        gestureDetector.process(emptyList()).event?.let { GestureBus.emit(it) }
+
         overlay?.release()
         overlay = null
         handLandmarkOverlay?.release()

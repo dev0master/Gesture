@@ -32,7 +32,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\pip install numpy==2.5.5 opencv-python-headless==5.1.0.95 certifi==2026.11.20
 .venv\Scripts\python imaa_desktop.py
 ```
-The model is read from `app/src/main/assets/hand_landmarker.task`.
+The model is read from `app/src/main/assets/models/hand_landmarker.task`.
 
 ## Build `Imaa.exe`
 ```powershell

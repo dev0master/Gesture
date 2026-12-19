@@ -213,6 +213,17 @@ class PointerControllerTest {
     }
 
     @Test
+    fun losingTheHandMidDragEndsTheDragOnce() {
+        val rig = Rig()
+        repeat(20) { rig.frame(hand(0.5f, 0.6f, 0.25f)) }
+        for (i in 1..8) rig.frame(hand(0.5f, 0.6f, 0.25f, i / 8f))
+        for (i in 1..4) rig.frame(hand(0.5f, 0.6f - 0.04f * i, 0.25f, 1f))
+        assertEquals(1, rig.events.count { it is GestureEvent.DragStart })
+        repeat(3) { rig.frame(null) }
+        assertEquals(1, rig.events.count { it is GestureEvent.DragEnd })
+    }
+
+    @Test
     fun fingerFlickFiresWhileKnuckleIsStill() {
         val rig = Rig()
         // Index tip at bend k (0 = bent, 1 = straight); every other landmark is still.

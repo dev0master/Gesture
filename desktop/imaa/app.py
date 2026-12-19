@@ -22,7 +22,7 @@ from .gesture_detector import (Back, CursorState, Direction, GestureDetector, Lo
                                RockerState, ScrollStart, ScrollStop, Tap)
 from .pointer import PointerController
 
-APP_VERSION = "0.1.1"
+APP_VERSION = "0.1.2"
 MODEL_NAME = "hand_landmarker.task"
 
 # Pointer glide: updates per second and fraction of the remaining distance
