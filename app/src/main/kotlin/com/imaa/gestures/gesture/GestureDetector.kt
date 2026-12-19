@@ -112,8 +112,11 @@ class GestureDetector(
         // ratio is sub-threshold AND beats the other ratio by PINCH_MARGIN.
         val primaryActive = primaryRatio < PINCH_RATIO_THRESHOLD &&
             (secondaryRatio - primaryRatio) > PINCH_MARGIN
+        // When pointing ☝️ the thumb usually rests on the curled middle finger.
+        // That is not a pinch, so the middle finger must also be off the palm.
         val secondaryActive = secondaryRatio < PINCH_RATIO_THRESHOLD &&
-            (primaryRatio - secondaryRatio) > PINCH_MARGIN
+            (primaryRatio - secondaryRatio) > PINCH_MARGIN &&
+            isMiddleNotCurled(landmarks, wrist)
 
         // Lock-once-engaged: only one kind can hold non-Idle phase at a time.
         val primaryLocksOut = primary.phase != PressPhase.Idle
@@ -443,6 +446,12 @@ class GestureDetector(
         wrist: NormalizedLandmark,
     ): Boolean = distance(lm[8], wrist) > distance(lm[5], wrist) * INDEX_GATE_RATIO
 
+    /** Middle finger isn't curled into the palm (rejects a thumb resting on it). */
+    private fun isMiddleNotCurled(
+        lm: List<NormalizedLandmark>,
+        wrist: NormalizedLandmark,
+    ): Boolean = distance(lm[12], wrist) > distance(lm[9], wrist) * INDEX_GATE_RATIO
+
     private fun extended(
         lm: List<NormalizedLandmark>,
         wrist: NormalizedLandmark,
@@ -562,7 +571,7 @@ class GestureDetector(
         private const val STABILITY_THRESHOLD = 0.04f
         private const val MIN_STABILITY_SAMPLES = 3
 
-        // Index-finger pose gate: tip must be ≥ INDEX_GATE_RATIO × MCP distance from wrist.
+        // Pinching-finger pose gate: tip must be ≥ INDEX_GATE_RATIO × MCP distance from wrist.
         private const val INDEX_GATE_RATIO = 1.1f
 
         // Pinch must be held this long before a Tap registers (kills MediaPipe jitter).

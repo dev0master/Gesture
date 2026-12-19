@@ -31,6 +31,18 @@ class PointerControllerTest {
             0.25f to -0.45f, 0.25f to -0.55f, 0.25f to -0.42f, 0.25f to -0.35f, // ring (curled)
             0.45f to -0.35f, 0.45f to -0.42f, 0.43f to -0.32f, 0.42f to -0.25f, // pinky (curled)
         )
+        // MediaPipe landmarks of a real pointing hand (normalized image
+        // coordinates). The thumb rests on the curled middle finger.
+        val REAL_POINTING = arrayOf(
+            0.479f to 0.742f, 0.540f to 0.662f, 0.577f to 0.561f,
+            0.526f to 0.502f, 0.443f to 0.495f, 0.473f to 0.439f,
+            0.480f to 0.329f, 0.484f to 0.258f, 0.473f to 0.196f,
+            0.391f to 0.472f, 0.418f to 0.422f, 0.458f to 0.524f,
+            0.451f to 0.555f, 0.331f to 0.518f, 0.357f to 0.487f,
+            0.408f to 0.574f, 0.400f to 0.592f, 0.278f to 0.574f,
+            0.309f to 0.540f, 0.355f to 0.592f, 0.348f to 0.610f,
+        )
+
         val PINCH_INDEX_TIP = -0.60f to -0.75f
         val PINCH_THUMB_TIP = -0.62f to -0.72f
         val PINCH_INDEX_DIP = -0.50f to -0.85f
@@ -103,6 +115,37 @@ class PointerControllerTest {
             assertEquals("taps at scale $scale: ${rig.events}", 1, rig.events.count { it is GestureEvent.Tap })
             assertTrue("pointer moved ${drift}px while tapping (scale $scale)", drift < 2f)
         }
+    }
+
+    @Test
+    fun thumbRestingOnCurledMiddleIsNotAPinch() {
+        val rig = Rig()
+        fun pointing(shift: Float) =
+            REAL_POINTING.map { (x, y) -> NormalizedLandmark.create(x + shift, y, 0f) }
+        var start = 0f to 0f
+        repeat(15) { start = rig.frame(pointing(0f))!! }
+        var end = start
+        for (i in 1..15) end = rig.frame(pointing(-0.01f * i))!!
+        assertTrue("unexpected events: ${rig.events}", rig.events.isEmpty())
+        assertTrue("pointer must follow the hand", end.first - start.first > 50f)
+    }
+
+    @Test
+    fun thumbAndMiddlePinchStillDragsSideways() {
+        val rig = Rig()
+        fun pinched(shift: Float) = hand(0.5f + shift, 0.55f, 0.25f).toMutableList().also {
+            val touch = NormalizedLandmark.create(0.5f + shift - 0.60f * 0.25f / ASPECT, 0.55f - 0.75f * 0.25f, 0f)
+            it[4] = touch
+            it[12] = touch
+        }
+        repeat(15) { rig.frame(hand(0.5f, 0.55f, 0.25f)) }
+        repeat(2) { rig.frame(pinched(0f)) }
+        for (i in 1..5) rig.frame(pinched(0.03f * i))
+        repeat(3) { rig.frame(hand(0.65f, 0.55f, 0.25f)) }
+        val start = rig.events.first() as GestureEvent.DragStart
+        assertEquals(PinchKind.SECONDARY, start.kind)
+        assertEquals(Axis.HORIZONTAL, start.axis)
+        assertTrue(rig.events.last() is GestureEvent.DragEnd)
     }
 
     @Test
