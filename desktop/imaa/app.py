@@ -1,13 +1,14 @@
 """Imaa for Windows: control your PC with hand gestures from the webcam.
 
 Pipeline (mirrors the Android app):
-  webcam frame -> MediaPipe HandLandmarker -> GestureDetector -> Win32 input
-                                                   \\-> cursor dot + rocker overlays
+  webcam frame -> MediaPipe HandLandmarker -> GestureDetector -> ActionRunner -> Win32
+                                          \\-> PointerController -> mouse pointer
+The UI thread draws the overlays (cursor dot, scroll-mode circles, hand wireframe).
 """
 
 from __future__ import annotations
 
-import json
+import math
 import os
 import sys
 import threading
@@ -17,12 +18,15 @@ import types
 from tkinter import ttk
 from typing import Optional
 
+from . import settings as config
 from . import win32
-from .gesture_detector import (Back, CursorState, Direction, GestureDetector, LongPress,
-                               RockerState, ScrollStart, ScrollStop, Tap)
+from .actions import (CONTINUOUS, CONTINUOUS_DEFAULTS, DEFAULT_ACTIONS, DISCRETE, NONE,
+                      ActionRunner, Scroller)
+from .gesture_detector import (CursorState, Flick, GestureDetector, PinchKind,
+                               RockerState)
 from .pointer import PointerController
 
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.1.3"
 MODEL_NAME = "hand_landmarker.task"
 
 # Pointer glide: updates per second and fraction of the remaining distance
@@ -32,11 +36,6 @@ MOVER_EASING = 0.35
 # Before a pinch counts as a click, the index knuckle must have stayed within
 # this fraction of the hand's size for a quarter second.
 CLICK_STILLNESS = 0.25
-# Pointer speed slider range (multiplier on the base gain).
-SPEED_MIN, SPEED_MAX = 0.5, 2.0
-# Continuous scroll speed (wheel units per tick, tick length in seconds).
-SCROLL_STEP = 30
-SCROLL_TICK_S = 0.075
 # Hide the cursor dot this long after the hand leaves the frame.
 OVERLAY_HIDE_DELAY_S = 0.3
 HOTKEY_VK = ord("G")
@@ -49,6 +48,7 @@ PRIMARY = "#1F6FEB"
 DANGER = "#DA3633"
 ROCKER_COLORS = {"top": "#1F6FEB", "mid": "#B4B4B4", "bottom": "#F57C00"}
 TRANSPARENT_KEY = "#010203"
+FONT = "Segoe UI"
 
 STRINGS = {
     "en": {
@@ -64,17 +64,68 @@ STRINGS = {
         "no_camera": "Could not open camera {idx}. Try another camera number.",
         "no_model": "Hand model file is missing.",
         "error": "Error: {msg}",
-        "guide_title": "Gestures",
+        "guide_title": "Gestures (defaults)",
         "guide": [
             ("☝", "Point with your index finger and move your hand"),
             ("✋", "Hide your hand to reposition, like lifting a mouse"),
             ("👌", "Hold still, then pinch thumb + index: click"),
             ("👌", "Hold the pinch ~0.6 s: right-click"),
-            ("✌", "Victory sign: enter scroll mode"),
-            ("☝", "Then point: scroll down"),
-            ("✊", "Then fist: scroll up"),
+            ("☝", "Index finger up, quick flick up: scroll down"),
+            ("✌", "Two fingers up, quick flick down: scroll up"),
+            ("👌", "Pinch, then drag up or down: volume"),
+            ("👌", "Pinch, then drag sideways: seek (arrow keys)"),
+            ("🤏", "Pinch thumb + middle, drag sideways: scroll sideways"),
+            ("✌", "Hold still, then point or fist: scroll down or up nonstop"),
             ("🤙", "Pinky only, hold 1 s: Back"),
         ],
+        "settings": "Settings",
+        "settings_title": "Settings",
+        "section_gestures": "What each gesture does",
+        "section_drags": "Pinch and drag",
+        "section_more": "More",
+        "gestures": {
+            "tap": "Quick pinch (thumb + index)",
+            "long_press": "Held pinch, ~0.6 s",
+            "secondary_tap": "Quick pinch (thumb + middle)",
+            "back": "Pinky only, held",
+            "flick_up": "Index finger, quick flick up",
+            "flick_down": "Two fingers, quick flick down",
+            "pinch_vertical": "Thumb + index, up or down",
+            "pinch_horizontal": "Thumb + index, sideways",
+            "two_finger_horizontal": "Thumb + middle, sideways",
+        },
+        "actions": {
+            "none": "Nothing",
+            "click": "Click",
+            "right_click": "Right-click",
+            "double_click": "Double-click",
+            "back": "Back",
+            "show_desktop": "Show desktop",
+            "task_view": "Open windows (Task View)",
+            "notifications": "Notifications",
+            "quick_settings": "Quick settings",
+            "start_menu": "Start menu",
+            "lock_screen": "Lock the PC",
+            "screenshot": "Screenshot",
+            "play_pause": "Play / pause",
+            "next_track": "Next track",
+            "prev_track": "Previous track",
+            "volume_up": "Volume up",
+            "volume_down": "Volume down",
+            "scroll_down": "Scroll down",
+            "scroll_up": "Scroll up",
+            "scroll_right": "Scroll right",
+            "scroll_left": "Scroll left",
+            "volume": "Volume",
+            "seek": "Seek (left / right arrow keys)",
+            "scroll": "Scroll up and down",
+            "scroll_horizontal": "Scroll sideways",
+        },
+        "drag_threshold": "Distance before a drag starts",
+        "show_hand": "Show the hand wireframe",
+        "scroll_mode": "Continuous scroll: victory sign, then point or fist",
+        "reset": "Restore defaults",
+        "close": "Close",
         "hotkey": "Start or stop from anywhere:",
         "hotkey_busy": "Shortcut taken by another app; use the button:",
     },
@@ -91,17 +142,68 @@ STRINGS = {
         "no_camera": "تعذّر فتح الكاميرا {idx}. جرّب رقم كاميرا آخر.",
         "no_model": "ملف نموذج اليد غير موجود.",
         "error": "خطأ: {msg}",
-        "guide_title": "الإيماءات",
+        "guide_title": "الإيماءات (الافتراضية)",
         "guide": [
             ("☝", "أشِر بالسبابة وحرّك يدك لتحريك المؤشر"),
             ("✋", "أخفِ يدك لتعيد تموضعها، مثل رفع الماوس"),
             ("👌", "ثبّت يدك ثم اقرص الإبهام مع السبابة: نقرة"),
             ("👌", "أبقِ القرصة نحو نصف ثانية: نقرة يمين"),
-            ("✌", "علامة النصر: وضع التمرير"),
-            ("☝", "ثم أشِر بالسبابة: تمرير للأسفل"),
-            ("✊", "ثم اقبض يدك: تمرير للأعلى"),
+            ("☝", "السبابة وحدها، حركة سريعة للأعلى: تمرير للأسفل"),
+            ("✌", "السبابة والوسطى، حركة سريعة للأسفل: تمرير للأعلى"),
+            ("👌", "اقرص ثم اسحب للأعلى أو الأسفل: الصوت"),
+            ("👌", "اقرص ثم اسحب يميناً أو يساراً: تقديم وإرجاع"),
+            ("🤏", "اقرص الإبهام مع الوسطى واسحب جانبياً: تمرير أفقي"),
+            ("✌", "ثبّتها، ثم السبابة أو القبضة: تمرير مستمر"),
             ("🤙", "الخنصر وحده لمدة ثانية: رجوع"),
         ],
+        "settings": "الإعدادات",
+        "settings_title": "الإعدادات",
+        "section_gestures": "ما تفعله كل إيماءة",
+        "section_drags": "القرص مع السحب",
+        "section_more": "خيارات أخرى",
+        "gestures": {
+            "tap": "قرصة سريعة (الإبهام والسبابة)",
+            "long_press": "قرصة مطوّلة، نحو نصف ثانية",
+            "secondary_tap": "قرصة سريعة (الإبهام والوسطى)",
+            "back": "رفع الخنصر وحده",
+            "flick_up": "السبابة، حركة سريعة للأعلى",
+            "flick_down": "السبابة والوسطى، حركة سريعة للأسفل",
+            "pinch_vertical": "الإبهام والسبابة، أعلى أو أسفل",
+            "pinch_horizontal": "الإبهام والسبابة، يمين أو يسار",
+            "two_finger_horizontal": "الإبهام والوسطى، يمين أو يسار",
+        },
+        "actions": {
+            "none": "لا شيء",
+            "click": "نقرة",
+            "right_click": "نقرة يمين",
+            "double_click": "نقرة مزدوجة",
+            "back": "رجوع",
+            "show_desktop": "إظهار سطح المكتب",
+            "task_view": "النوافذ المفتوحة",
+            "notifications": "الإشعارات",
+            "quick_settings": "الإعدادات السريعة",
+            "start_menu": "قائمة ابدأ",
+            "lock_screen": "قفل الكمبيوتر",
+            "screenshot": "لقطة شاشة",
+            "play_pause": "تشغيل / إيقاف الوسائط",
+            "next_track": "المقطع التالي",
+            "prev_track": "المقطع السابق",
+            "volume_up": "رفع الصوت",
+            "volume_down": "خفض الصوت",
+            "scroll_down": "تمرير للأسفل",
+            "scroll_up": "تمرير للأعلى",
+            "scroll_right": "تمرير لليمين",
+            "scroll_left": "تمرير لليسار",
+            "volume": "مستوى الصوت",
+            "seek": "تقديم وإرجاع (أسهم لوحة المفاتيح)",
+            "scroll": "تمرير عمودي مستمر",
+            "scroll_horizontal": "تمرير أفقي مستمر",
+        },
+        "drag_threshold": "المسافة قبل أن يبدأ السحب",
+        "show_hand": "إظهار شبكة اليد",
+        "scroll_mode": "التمرير المستمر: علامة النصر ثم السبابة أو القبضة",
+        "reset": "إعادة القيم الافتراضية",
+        "close": "إغلاق",
         "hotkey": "للتشغيل أو الإيقاف من أي مكان اضغط",
         "hotkey_busy": "الاختصار مستخدم من برنامج آخر، استخدم الزر بدلاً من",
     },
@@ -116,39 +218,12 @@ def find_model() -> Optional[str]:
     candidates = [
         os.path.join(getattr(sys, "_MEIPASS", here), MODEL_NAME),
         os.path.join(here, "..", MODEL_NAME),
-        os.path.join(here, "..", "..", "app", "src", "main", "assets", MODEL_NAME),
+        os.path.join(here, "..", "..", "app", "src", "main", "assets", "models", MODEL_NAME),
     ]
     for path in candidates:
         if os.path.isfile(path):
             return os.path.abspath(path)
     return None
-
-
-SETTINGS_PATH = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "Imaa", "settings.json")
-DEFAULT_SETTINGS = {"camera": 0, "speed": 1.0}
-
-
-def load_settings() -> dict:
-    settings = dict(DEFAULT_SETTINGS)
-    try:
-        with open(SETTINGS_PATH, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data.get("camera"), int) and 0 <= data["camera"] <= 3:
-            settings["camera"] = data["camera"]
-        if isinstance(data.get("speed"), (int, float)):
-            settings["speed"] = min(max(float(data["speed"]), SPEED_MIN), SPEED_MAX)
-    except (OSError, ValueError):
-        pass
-    return settings
-
-
-def save_settings(settings: dict) -> None:
-    try:
-        os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
-        with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
-            json.dump(settings, f)
-    except OSError:
-        pass
 
 
 def _import_mediapipe():
@@ -168,45 +243,6 @@ def _import_mediapipe():
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
     return mp, BaseOptions, vision
-
-
-# ----------------------------------------------------------------------------
-# Continuous scroll
-# ----------------------------------------------------------------------------
-class Scroller:
-    def __init__(self) -> None:
-        self._delta = 0
-        self._lock = threading.Lock()
-        self._wake = threading.Event()
-        self._quit = False
-        threading.Thread(target=self._run, name="imaa-scroll", daemon=True).start()
-
-    def start(self, direction: Direction) -> None:
-        # Android "ScrollUp" swipes the finger upward, which moves the page
-        # content up (reveals what's below). On a PC that is wheel-down.
-        with self._lock:
-            self._delta = -SCROLL_STEP if direction == Direction.UP else SCROLL_STEP
-        self._wake.set()
-
-    def stop(self) -> None:
-        with self._lock:
-            self._delta = 0
-
-    def close(self) -> None:
-        self._quit = True
-        self.stop()
-        self._wake.set()
-
-    def _run(self) -> None:
-        while not self._quit:
-            with self._lock:
-                delta = self._delta
-            if delta == 0:
-                self._wake.wait()
-                self._wake.clear()
-                continue
-            win32.wheel(delta)
-            time.sleep(SCROLL_TICK_S)
 
 
 # ----------------------------------------------------------------------------
@@ -289,9 +325,9 @@ class CursorMover(threading.Thread):
 # Camera + detection engine
 # ----------------------------------------------------------------------------
 class Engine(threading.Thread):
-    def __init__(self, camera_index: int, model_path: str, speed: float = 1.0) -> None:
+    def __init__(self, model_path: str, settings: dict) -> None:
         super().__init__(name="imaa-engine", daemon=True)
-        self.camera_index = camera_index
+        self.camera_index = settings["camera"]
         self.model_path = model_path
         self._stop_event = threading.Event()
         self.status: str = "starting"
@@ -299,13 +335,35 @@ class Engine(threading.Thread):
         # Latest state for the UI thread (screen pixels).
         self.cursor: Optional[tuple[int, int, bool]] = None
         self.rocker: RockerState = RockerState.INACTIVE
+        self.hand: Optional[list[tuple[float, float]]] = None   # 21 landmarks, image coords
         screen_w, screen_h = win32.screen_size()
-        self.pointer = PointerController(screen_w, screen_h, speed)
+        self.pointer = PointerController(screen_w, screen_h)
+        # Click gating watches the index knuckle (still while pinching) and
+        # scales its stillness threshold with hand size (same near or far).
+        self.detector = GestureDetector(pointer_landmark=5, stability_relative=CLICK_STILLNESS)
         self._mover = CursorMover()
-        self._scroller = Scroller()
+        self._scroller = Scroller(win32)
+        self._runner = ActionRunner(win32, self._scroller)
+        self.apply_settings(settings)
 
-    def set_speed(self, speed: float) -> None:
-        self.pointer.speed = speed
+    def apply_settings(self, settings: dict) -> None:
+        """Safe to call while running: each assignment is atomic."""
+        actions = dict(settings["actions"])
+        self.pointer.speed = settings["speed"]
+        self._runner.actions = actions
+
+        def used(*gestures: str) -> bool:
+            return any(actions[g] != NONE for g in gestures)
+
+        det = self.detector
+        det.drag_activation = settings["drag_threshold"]
+        det.rocker_enabled = settings["scroll_mode"]
+        det.flick_up_enabled = used("flick_up")
+        det.flick_down_enabled = used("flick_down")
+        det.secondary_enabled = used("secondary_tap", "two_finger_horizontal")
+        det.drag_kinds = frozenset(
+            kind for kind, on in ((PinchKind.PRIMARY, used("pinch_vertical", "pinch_horizontal")),
+                                  (PinchKind.SECONDARY, used("two_finger_horizontal"))) if on)
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -321,6 +379,7 @@ class Engine(threading.Thread):
             self._scroller.close()
             self._mover.close()
             self.cursor = None
+            self.hand = None
             self.rocker = RockerState.INACTIVE
 
     def _open_camera(self):
@@ -358,9 +417,7 @@ class Engine(threading.Thread):
             self.status = "no_camera"
             return
 
-        # Click gating watches the index knuckle (still while pinching) and
-        # scales its stillness threshold with hand size (same near or far).
-        detector = GestureDetector(pointer_landmark=5, stability_relative=CLICK_STILLNESS)
+        detector = self.detector
         self.status = "running"
         last_ts = 0
         try:
@@ -379,9 +436,11 @@ class Engine(threading.Thread):
                 result = landmarker.detect_for_video(
                     mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
                 hand = result.hand_landmarks[0] if result.hand_landmarks else None
+                detector.aspect = w / h
                 frame_result = detector.process(hand, now)
                 self._apply(hand, w / h, frame_result.cursor, frame_result.event, now)
                 self.rocker = detector.rocker_state
+                self.hand = [(p.x, p.y) for p in hand] if hand else None
         finally:
             self._scroller.stop()
             self._mover.release()
@@ -400,19 +459,13 @@ class Engine(threading.Thread):
             x, y = self._mover.position()
             self.cursor = (round(x), round(y), cursor.pressed)
 
-        if event is None:
-            return
-        # Click exactly where the (frozen) pointer is, not where the fingertip went.
-        if isinstance(event, Tap):
-            win32.left_click(*self._mover.snap())
-        elif isinstance(event, LongPress):
-            win32.right_click(*self._mover.snap())
-        elif isinstance(event, ScrollStart):
-            self._scroller.start(event.direction)
-        elif isinstance(event, ScrollStop):
-            self._scroller.stop()
-        elif isinstance(event, Back):
-            win32.browser_back()
+        if isinstance(event, Flick):
+            # Scroll what the user was pointing at before the hand shot up or down.
+            target = self.pointer.undo_flick(now)
+            if target is not None:
+                self._mover.set_target(target)
+        if event is not None:
+            self._runner.handle(event, now, self._mover.snap)
 
 
 # ----------------------------------------------------------------------------
@@ -520,6 +573,200 @@ class RockerOverlay:
                               width=max(1, round(2 * s)))
 
 
+class HandOverlay:
+    """Small live wireframe of the tracked hand, bottom center. Fades out when
+    the hand rests or leaves, like the Android overlay. No camera image."""
+
+    BONES = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10),
+             (10, 11), (11, 12), (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (17, 18),
+             (18, 19), (19, 20), (0, 17))
+    OPACITY = 0.85
+    MOTION = 0.008              # fingertip travel that counts as movement
+    IDLE_S, LOST_S = 2.5, 0.6   # wait before fading: hand still / hand gone
+    FADE_IN_S, FADE_OUT_S = 0.15, 0.8
+
+    def __init__(self, root: tk.Tk, scale: float, screen_w: int, screen_h: int) -> None:
+        self.w, self.h = round(146 * scale), round(110 * scale)
+        self.pad = 10 * scale
+        self.win, self.canvas = _overlay_window(root, self.w, self.h)
+        self.win.geometry(f"+{(screen_w - self.w) // 2}+{screen_h - self.h - round(96 * scale)}")
+        c, line = self.canvas, max(1, round(1.5 * scale))
+        c.create_rectangle(line, line, self.w - line - 1, self.h - line - 1,
+                           fill="#08100C", outline="#4CD964", width=line)
+        self._bones = [c.create_line(0, 0, 0, 0, fill="#4CD964", width=max(1, round(2 * scale)),
+                                     capstyle="round") for _ in self.BONES]
+        self.r = 3 * scale
+        self._joints = [c.create_oval(0, 0, 0, 0, fill="#5AF082", outline="#125A28") for _ in range(21)]
+        self._hand = None
+        self._tip: Optional[tuple[float, float]] = None
+        self._visible_until = 0.0
+        self._alpha = 0.0
+        self._last_tick = 0.0
+        self._shown = False
+
+    def update(self, hand, now: float) -> None:
+        """Call every UI tick with the engine's latest landmarks (or None)."""
+        dt, self._last_tick = min(now - self._last_tick, 0.1), now
+        if hand is None:
+            if self._hand is not None:
+                self._visible_until = min(self._visible_until, now + self.LOST_S)
+                self._tip = None
+        elif hand is not self._hand:
+            tip = hand[8]
+            if self._tip is None or math.dist(tip, self._tip) > self.MOTION:
+                self._visible_until = now + self.IDLE_S
+            self._tip = tip
+            self._draw(hand)
+        self._hand = hand
+
+        if now < self._visible_until:
+            alpha = min(self.OPACITY, self._alpha + dt / self.FADE_IN_S)
+        else:
+            alpha = max(0.0, self._alpha - dt / self.FADE_OUT_S)
+        if alpha != self._alpha:
+            self._alpha = alpha
+            self.win.attributes("-alpha", alpha)
+        if (alpha > 0) != self._shown:
+            self._shown = alpha > 0
+            if self._shown:
+                self.win.deiconify()
+                win32.make_click_through(self.win)
+                self.win.lift()
+            else:
+                self.win.withdraw()
+
+    def hide(self) -> None:
+        self._hand = self._tip = None
+        self._visible_until = self._alpha = 0.0
+        if self._shown:
+            self.win.withdraw()
+            self._shown = False
+
+    def _draw(self, hand) -> None:
+        # Mirrored, so the user's right hand is on the right.
+        pts = [(self.pad + (1 - x) * (self.w - 2 * self.pad), self.pad + y * (self.h - 2 * self.pad))
+               for x, y in hand]
+        for item, (a, b) in zip(self._bones, self.BONES):
+            self.canvas.coords(item, *pts[a], *pts[b])
+        for item, (x, y) in zip(self._joints, pts):
+            self.canvas.coords(item, x - self.r, y - self.r, x + self.r, y + self.r)
+
+
+# ----------------------------------------------------------------------------
+# Settings window
+# ----------------------------------------------------------------------------
+class SettingsWindow:
+    """Remap gestures and tune them. Changes apply and save immediately."""
+
+    def __init__(self, app: "App") -> None:
+        self.app = app
+        t, scale = app.t, app.scale
+        self.win = win = tk.Toplevel(app.root)
+        win.title(t["settings_title"])
+        win.configure(bg=BG)
+        win.resizable(False, False)
+        win.transient(app.root)
+        self.side, self.other = ("right", "left") if app.rtl else ("left", "right")
+        self.anchor = "e" if app.rtl else "w"
+        self.pad = tk.Frame(win, bg=BG, padx=20, pady=14)
+        self.pad.pack(fill="both", expand=True)
+
+        self._boxes: dict[str, tuple[ttk.Combobox, tuple[str, ...]]] = {}
+        self._section("section_gestures", first=True)
+        for gesture in DEFAULT_ACTIONS:
+            if gesture not in CONTINUOUS_DEFAULTS:
+                self._action_row(gesture, DISCRETE)
+        self._section("section_drags")
+        for gesture in CONTINUOUS_DEFAULTS:
+            self._action_row(gesture, CONTINUOUS)
+
+        row = self._row(t["drag_threshold"])
+        self.drag_var = tk.DoubleVar()
+        ttk.Scale(row, variable=self.drag_var, from_=config.DRAG_MIN, to=config.DRAG_MAX,
+                  orient="horizontal", length=round(180 * scale), style="Speed.Horizontal.TScale",
+                  command=lambda _v: self._set("drag_threshold", round(self.drag_var.get(), 2))
+                  ).pack(side=self.other)
+
+        self._section("section_more")
+        self._checks = {key: self._check(key) for key in ("show_hand", "scroll_mode")}
+
+        buttons = tk.Frame(self.pad, bg=BG)
+        buttons.pack(fill="x", pady=(14, 0))
+        for key, command, color, side in (("close", win.destroy, PRIMARY, self.other),
+                                          ("reset", self._reset, "#30363D", self.side)):
+            tk.Button(buttons, text=t[key], command=command, font=(FONT, 10), fg="#FFFFFF", bg=color,
+                      activebackground=color, activeforeground="#FFFFFF", relief="flat", bd=0,
+                      padx=16, pady=5, cursor="hand2").pack(side=side)
+        self._refresh()
+
+        # Next to the main window, but never off the screen.
+        win.update_idletasks()
+        screen_w, screen_h = win32.screen_size()
+        x = app.root.winfo_rootx() + app.root.winfo_width() + round(16 * scale)
+        if x + win.winfo_reqwidth() > screen_w:
+            x = max(0, app.root.winfo_rootx() - win.winfo_reqwidth() - round(16 * scale))
+        y = min(app.root.winfo_y(), screen_h - win.winfo_reqheight() - round(80 * scale))
+        win.geometry(f"+{x}+{max(0, y)}")
+
+    def _section(self, key: str, first: bool = False) -> None:
+        tk.Label(self.pad, text=self.app.t[key], font=(FONT, 11, "bold"), fg=TEXT, bg=BG,
+                 anchor=self.anchor).pack(fill="x", pady=(0 if first else 12, 4))
+
+    def _row(self, text: str) -> tk.Frame:
+        row = tk.Frame(self.pad, bg=BG)
+        row.pack(fill="x", pady=2)
+        tk.Label(row, text=text, font=(FONT, 10), fg=TEXT, bg=BG).pack(side=self.side)
+        tk.Frame(row, bg=BG, width=round(24 * self.app.scale)).pack(side=self.side)
+        return row
+
+    def _action_row(self, gesture: str, choices: tuple[str, ...]) -> None:
+        t = self.app.t
+        box = ttk.Combobox(self._row(t["gestures"][gesture]), values=[t["actions"][a] for a in choices],
+                           state="readonly", width=30, font=(FONT, 10), height=len(choices),
+                           justify="right" if self.app.rtl else "left")
+        box.pack(side=self.other)
+        # Scrolling over the window (by mouse or by gesture) must not remap anything.
+        box.bind("<MouseWheel>", lambda _e: "break")
+        box.bind("<<ComboboxSelected>>", lambda _e: self._pick(gesture))
+        self._boxes[gesture] = (box, choices)
+
+    def _check(self, key: str) -> tk.BooleanVar:
+        var = tk.BooleanVar()
+        row = tk.Frame(self.pad, bg=BG)
+        row.pack(fill="x", pady=1)
+        tk.Checkbutton(row, variable=var, command=lambda: self._set(key, var.get()), bg=BG, fg=TEXT,
+                       activebackground=BG, activeforeground=TEXT, selectcolor=SURFACE, bd=0,
+                       highlightthickness=0).pack(side=self.side)
+        label = tk.Label(row, text=self.app.t[key], font=(FONT, 10), fg=TEXT, bg=BG)
+        label.pack(side=self.side)
+        label.bind("<Button-1>", lambda _e: (var.set(not var.get()), self._set(key, var.get())))
+        return var
+
+    def _pick(self, gesture: str) -> None:
+        box, choices = self._boxes[gesture]
+        box.selection_clear()
+        self.app.settings["actions"][gesture] = choices[box.current()]
+        self.app.settings_changed()
+
+    def _set(self, key: str, value) -> None:
+        if self.app.settings[key] != value:
+            self.app.settings[key] = value
+            self.app.settings_changed()
+
+    def _reset(self) -> None:
+        self.app.settings.update(config.gesture_defaults())
+        self.app.settings_changed()
+        self._refresh()
+
+    def _refresh(self) -> None:
+        settings = self.app.settings
+        for gesture, (box, choices) in self._boxes.items():
+            box.current(choices.index(settings["actions"][gesture]))
+        self.drag_var.set(settings["drag_threshold"])
+        for key, var in self._checks.items():
+            var.set(settings[key])
+
+
 # ----------------------------------------------------------------------------
 # Main window
 # ----------------------------------------------------------------------------
@@ -542,7 +789,8 @@ class App:
         self.scale = self.root.winfo_fpixels("1i") / 96.0
 
         self.model_path = find_model()
-        self.settings = load_settings()
+        self.settings = config.load()
+        self.settings_window: Optional[SettingsWindow] = None
         self.engine: Optional[Engine] = None
         self._toggle_requested = False
         self._last_hand_seen = 0.0
@@ -551,6 +799,7 @@ class App:
         screen_w, screen_h = win32.screen_size()
         self.cursor_overlay = CursorOverlay(self.root, self.scale)
         self.rocker_overlay = RockerOverlay(self.root, self.scale, screen_h)
+        self.hand_overlay = HandOverlay(self.root, self.scale, screen_w, screen_h)
 
         self.hotkey = win32.GlobalHotkey(HOTKEY_VK, self._request_toggle)
         self.hotkey.start()
@@ -576,13 +825,18 @@ class App:
         justify = "right" if self.rtl else "left"
         side = "right" if self.rtl else "left"
         other = "left" if self.rtl else "right"
-        font = "Segoe UI"
+        font = FONT
 
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure("TCombobox", fieldbackground=SURFACE, background=SURFACE, foreground=TEXT,
                         arrowcolor=TEXT, bordercolor="#30363D")
-        style.map("TCombobox", fieldbackground=[("readonly", SURFACE)], foreground=[("readonly", TEXT)])
+        style.map("TCombobox", fieldbackground=[("readonly", SURFACE)], foreground=[("readonly", TEXT)],
+                  selectbackground=[("readonly", SURFACE)], selectforeground=[("readonly", TEXT)])
+        for option, value in (("background", SURFACE), ("foreground", TEXT),
+                              ("selectBackground", PRIMARY), ("selectForeground", "#FFFFFF"),
+                              ("font", (FONT, 10)), ("justify", justify)):
+            self.root.option_add(f"*TCombobox*Listbox.{option}", value)
 
         pad = tk.Frame(self.root, bg=BG, padx=22, pady=18)
         pad.pack(fill="both", expand=True)
@@ -604,6 +858,9 @@ class App:
                                 activeforeground="#FFFFFF", relief="flat", bd=0, padx=22, pady=6,
                                 cursor="hand2")
         self.button.pack(side=other)
+        tk.Button(row, text=t["settings"], command=self.open_settings, font=(font, 10), fg=TEXT,
+                  bg="#21262D", activebackground="#30363D", activeforeground=TEXT, relief="flat",
+                  bd=0, padx=14, pady=7, cursor="hand2").pack(side=other, padx=8)
 
         speed_row = tk.Frame(pad, bg=BG)
         speed_row.pack(fill="x", pady=(12, 0))
@@ -612,7 +869,7 @@ class App:
         style.configure("Speed.Horizontal.TScale", background=PRIMARY, troughcolor="#30363D",
                         bordercolor=BG, lightcolor=PRIMARY, darkcolor=PRIMARY, gripcount=0)
         style.map("Speed.Horizontal.TScale", background=[("active", "#388BFD")])
-        ttk.Scale(speed_row, variable=self.speed_var, from_=SPEED_MIN, to=SPEED_MAX,
+        ttk.Scale(speed_row, variable=self.speed_var, from_=config.SPEED_MIN, to=config.SPEED_MAX,
                   orient="horizontal", command=self._on_speed, length=round(200 * self.scale),
                   style="Speed.Horizontal.TScale").pack(side=side, padx=8)
         self.speed_label = tk.Label(speed_row, text=f"{self.settings['speed']:.1f}×", font=("Consolas", 10),
@@ -648,11 +905,21 @@ class App:
     def _on_speed(self, _value: str) -> None:
         speed = round(self.speed_var.get(), 1)
         self.speed_label.configure(text=f"{speed:.1f}×")
-        if self.engine:
-            self.engine.set_speed(speed)
         if speed != self.settings["speed"]:
             self.settings["speed"] = speed
-            save_settings(self.settings)
+            self.settings_changed()
+
+    def settings_changed(self) -> None:
+        config.save(self.settings)
+        if self.engine:
+            self.engine.apply_settings(self.settings)
+
+    def open_settings(self) -> None:
+        if self.settings_window is not None and self.settings_window.win.winfo_exists():
+            self.settings_window.win.lift()
+            self.settings_window.win.focus_force()
+        else:
+            self.settings_window = SettingsWindow(self)
 
     def _set_status(self, text: str, color: str = MUTED) -> None:
         if self.status_var.get() != text:
@@ -678,8 +945,8 @@ class App:
         if not self.model_path:
             return
         self.settings["camera"] = int(self.camera_var.get())
-        save_settings(self.settings)
-        self.engine = Engine(self.settings["camera"], self.model_path, self.speed_var.get())
+        config.save(self.settings)
+        self.engine = Engine(self.model_path, self.settings)
         self.engine.start()
         self.button.configure(text=self.t["stop"], bg=DANGER, activebackground="#F85149")
         self.camera_box.configure(state="disabled")
@@ -699,6 +966,7 @@ class App:
         self.camera_box.configure(state="readonly")
         self.cursor_overlay.hide()
         self.rocker_overlay.set_state(RockerState.INACTIVE)
+        self.hand_overlay.hide()
 
     def _tick(self) -> None:
         if self._toggle_requested:
@@ -717,6 +985,10 @@ class App:
                 elif now - self._last_hand_seen > OVERLAY_HIDE_DELAY_S:
                     self.cursor_overlay.hide()
                 self.rocker_overlay.set_state(eng.rocker)
+                if self.settings["show_hand"]:
+                    self.hand_overlay.update(eng.hand, now)
+                else:
+                    self.hand_overlay.hide()
             elif eng.status in ("no_camera", "error") or not eng.is_alive():
                 if eng.status == "no_camera":
                     self._set_status(self.t["no_camera"].format(idx=eng.camera_index), DANGER)

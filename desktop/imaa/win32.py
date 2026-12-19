@@ -7,6 +7,7 @@ the executable small.
 from __future__ import annotations
 
 import ctypes
+import sys
 import threading
 from ctypes import wintypes
 from typing import Callable
@@ -22,9 +23,37 @@ MOUSEEVENTF_LEFTUP = 0x0004
 MOUSEEVENTF_RIGHTDOWN = 0x0008
 MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
+MOUSEEVENTF_HWHEEL = 0x1000
+KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
-VK_BROWSER_BACK = 0xA6
-WHEEL_DELTA = 120
+
+VK_TAB, VK_LEFT, VK_RIGHT, VK_SNAPSHOT, VK_LWIN = 0x09, 0x25, 0x27, 0x2C, 0x5B
+# Keys that need the "extended" flag (otherwise e.g. arrows act as the numpad).
+EXTENDED_KEYS = {VK_LEFT, VK_RIGHT, VK_SNAPSHOT, VK_LWIN, *range(0xA6, 0xB8)}
+
+# Windows 11 split notifications (Win+N) from quick settings (Win+A); on
+# Windows 10 both live in the action center (Win+A).
+_NOTIFICATIONS_KEY = ord("N") if sys.getwindowsversion().build >= 22000 else ord("A")
+
+# Action name -> key combination.
+SYSTEM_KEYS = {
+    "back": (0xA6,),                    # Browser Back: browsers, Explorer, Settings
+    "show_desktop": (VK_LWIN, ord("D")),
+    "task_view": (VK_LWIN, VK_TAB),
+    "notifications": (VK_LWIN, _NOTIFICATIONS_KEY),
+    "quick_settings": (VK_LWIN, ord("A")),
+    "start_menu": (VK_LWIN,),
+    "screenshot": (VK_LWIN, VK_SNAPSHOT),   # saved to Pictures\Screenshots
+    "play_pause": (0xB3,),
+    "next_track": (0xB0,),
+    "prev_track": (0xB1,),
+    "volume_up": (0xAF,),
+    "volume_down": (0xAE,),
+    # Windows has no global fast-forward key; nearly every player (and photo or
+    # slide viewer) uses the arrows.
+    "seek_forward": (VK_RIGHT,),
+    "seek_back": (VK_LEFT,),
+}
 
 GWL_EXSTYLE = -20
 WS_EX_LAYERED = 0x00080000
@@ -84,7 +113,8 @@ def _mouse(flags: int, data: int = 0) -> INPUT:
 
 
 def _key(vk: int, up: bool = False) -> INPUT:
-    return INPUT(type=INPUT_KEYBOARD, u=_INPUTUNION(ki=KEYBDINPUT(vk, 0, KEYEVENTF_KEYUP if up else 0, 0, 0)))
+    flags = (KEYEVENTF_KEYUP if up else 0) | (KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0)
+    return INPUT(type=INPUT_KEYBOARD, u=_INPUTUNION(ki=KEYBDINPUT(vk, 0, flags, 0, 0)))
 
 
 # ---- public API ----
@@ -123,14 +153,24 @@ def right_click(x: int, y: int) -> None:
     _send(_mouse(MOUSEEVENTF_RIGHTDOWN), _mouse(MOUSEEVENTF_RIGHTUP))
 
 
-def wheel(delta: int) -> None:
-    """Positive = wheel up (content moves down); negative = wheel down."""
-    _send(_mouse(MOUSEEVENTF_WHEEL, delta))
+def double_click(x: int, y: int) -> None:
+    left_click(x, y)
+    left_click(x, y)
 
 
-def browser_back() -> None:
-    """The 'Back' key: handled by browsers, File Explorer, Settings, etc."""
-    _send(_key(VK_BROWSER_BACK), _key(VK_BROWSER_BACK, up=True))
+def wheel(delta: int, horizontal: bool = False) -> None:
+    """Vertical: positive = wheel up (content moves down). Horizontal:
+    positive = scroll right (content moves left)."""
+    _send(_mouse(MOUSEEVENTF_HWHEEL if horizontal else MOUSEEVENTF_WHEEL, delta))
+
+
+def system_action(name: str) -> None:
+    """Run one of SYSTEM_KEYS, or "lock_screen" (Win+L can't be simulated)."""
+    if name == "lock_screen":
+        user32.LockWorkStation()
+        return
+    keys = SYSTEM_KEYS[name]
+    _send(*(_key(k) for k in keys), *(_key(k, up=True) for k in reversed(keys)))
 
 
 def make_click_through(tk_widget) -> None:

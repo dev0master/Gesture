@@ -14,6 +14,8 @@ Turns hand landmarks into a smooth, steady mouse-pointer target:
 * **Click lock:** the pointer freezes as the fingers start to close, rewinds
   to where it was before the pinch began, and stays frozen briefly after
   release so opening the fingers doesn't nudge it either.
+* **Flick undo:** a flick is a scroll, not a pointer move, so the pointer goes
+  back to where it was before the flick and stays there while the hand returns.
 
 Pure logic with no Win32 calls, so it can be unit-tested.
 """
@@ -35,6 +37,13 @@ OPEN_RATIO = 0.50
 REWIND_WINDOW_MS = 500
 # Keep the pointer frozen this long after the pinch is released.
 RELEASE_HOLD_MS = 250
+# On a flick: how far back to rewind, then ignore the hand until it is back
+# within FLICK_NEAR palm lengths of where it started (plus a moment to settle),
+# or until FLICK_MAX_HOLD_MS if it stays elsewhere.
+FLICK_REWIND_MS = 350
+FLICK_NEAR = 0.3
+FLICK_SETTLE_MS = 200
+FLICK_MAX_HOLD_MS = 1000
 
 # Jitter control. The dead band is a fraction of palm length, but never less
 # than DEAD_BAND_MIN (image-height units, ~4 px at 480p): landmark noise is
@@ -116,7 +125,10 @@ class PointerController:
         self._prev_t: Optional[float] = None
         self._was_pressed = False
         self._released_at = -1e9
-        self._history: deque[tuple[float, float, float, float]] = deque()  # t, x, y, ratio
+        self._hold_until = -1e9
+        self._flick_origin: Optional[tuple[float, float]] = None  # hand position, image units
+        # t, pointer x, pointer y, pinch ratio, hand position
+        self._history: deque[tuple[float, float, float, float, tuple[float, float]]] = deque()
         self.frozen = False
 
     # ------------------------------------------------------------------
@@ -132,6 +144,8 @@ class PointerController:
         self._prev_t = None
         self._history.clear()
         self._was_pressed = False
+        self._flick_origin = None
+        self._hold_until = -1e9
 
     def update(self, lm: Sequence, aspect: float, pressed: bool, now_ms: float,
                current: tuple[float, float]) -> tuple[float, float]:
@@ -157,7 +171,7 @@ class PointerController:
                 self.target = (float(current[0]), float(current[1]))
             self._anchor = (fx, fy)
             self._prev_t = t
-            self._record(now_ms, pinch_ratio(lm, aspect))
+            self._record(now_ms, pinch_ratio(lm, aspect), (fx, fy))
             return self.target
 
         # Dead band (image units, radius proportional to hand size): the anchor
@@ -185,8 +199,17 @@ class PointerController:
             self._released_at = now_ms
         self._was_pressed = pressed
 
+        if self._flick_origin is not None:
+            ox, oy = self._flick_origin
+            if now_ms >= self._hold_until:
+                self._flick_origin = None
+            elif math.hypot(px - ox, py - oy) < FLICK_NEAR * size:
+                self._flick_origin = None
+                self._hold_until = min(self._hold_until, now_ms + FLICK_SETTLE_MS)
+
         self.frozen = (pressed or ratio < FREEZE_RATIO
-                       or now_ms - self._released_at < RELEASE_HOLD_MS)
+                       or now_ms - self._released_at < RELEASE_HOLD_MS
+                       or now_ms < self._hold_until)
         if not self.frozen and (move_x or move_y):
             accel = min(max(ACCEL_MIN + ACCEL_SLOPE * speed, ACCEL_MIN), ACCEL_MAX)
             gain = self.screen_w * BASE_GAIN * self.speed * accel
@@ -194,19 +217,29 @@ class PointerController:
             y = min(max(self.target[1] + move_y * gain, 0.0), self.screen_h - 1.0)
             self.target = (x, y)
 
-        self._record(now_ms, ratio)
+        self._record(now_ms, ratio, (fx, fy))
+        return self.target
+
+    def undo_flick(self, now_ms: float) -> Optional[tuple[float, float]]:
+        """The motion just seen was a flick: take it back. Returns the target."""
+        for t, x, y, _ratio, hand in self._history:
+            if now_ms - t <= FLICK_REWIND_MS:
+                self.target = (x, y)
+                self._flick_origin = hand
+                break
+        self._hold_until = now_ms + FLICK_MAX_HOLD_MS
         return self.target
 
     # ------------------------------------------------------------------
-    def _record(self, now_ms: float, ratio: float) -> None:
+    def _record(self, now_ms: float, ratio: float, hand: tuple[float, float]) -> None:
         assert self.target is not None
-        self._history.append((now_ms, self.target[0], self.target[1], ratio))
+        self._history.append((now_ms, self.target[0], self.target[1], ratio, hand))
         while self._history and now_ms - self._history[0][0] > REWIND_WINDOW_MS:
             self._history.popleft()
 
     def _rewind(self, now_ms: float) -> None:
         """On pinch start, go back to where the pointer was while the hand was open."""
-        for t, x, y, ratio in reversed(self._history):
+        for t, x, y, ratio, _hand in reversed(self._history):
             if ratio > OPEN_RATIO and now_ms - t <= REWIND_WINDOW_MS:
                 self.target = (x, y)
                 return
